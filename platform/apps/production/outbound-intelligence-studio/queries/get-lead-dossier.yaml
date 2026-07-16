@@ -1,0 +1,61 @@
+apiVersion: platform.psi/2026-03-01
+kind: query
+id: get-lead-dossier
+name: Get Lead Dossier
+spec:
+  kind: workspace_db
+  providerSource:
+    sourceKind: workspace_db
+    providerKey: workspace-db
+    providerCatalogRevisionRef: provider_catalog_revision:target:20260531
+    providerDefinitionRef: provider_definition:workspace-db:20260531
+    providerCatalogOperationRef: provider_operation:workspace-db:query-execute:provider_definition_revision:workspace-db:20260531
+    parameterSchemaRef: parameter_schema:workspace-db:query_execute
+    resultPolicyRef: result_policy:workspace-db:query_execute
+    requestPolicyRef: provider_transport_policy:workspace-db:query-execute
+  operation: sql_execution
+  options:
+    operation: sql_execution
+    sql_execution:
+      sqlQuery: |
+        select
+          l.id,
+          coalesce(co.company_name, l.company_name, '') as company_name,
+          l.full_name,
+          op.opportunity_text,
+          coalesce(cad.assignment_status, '') as routing_status,
+          coalesce(c.name, '') as assigned_campaign_name,
+          l.status as intake_status,
+          l.enrichment_status,
+          l.score_status,
+          l.score_label,
+          l.score_reason,
+          coalesce(sp.display_name, 'Unassigned') as owner_label,
+          coalesce(d.review_status, l.generation_status) as draft_status,
+          coalesce(d.send_status, '') as delivery_status,
+          case
+            when coalesce(d.send_status, '') = 'sent' then 'sent'
+            when coalesce(d.send_status, '') in ('ready_for_review','approved') then 'draft_review'
+            when l.generation_status = 'completed' then 'draft_review'
+            when l.score_status = 'completed' then 'generation'
+            when l.enrichment_status = 'completed' then 'scoring'
+            else 'enrichment'
+          end as lifecycle_stage,
+          l.updated_at
+        from lead_enrichment.leads l
+        left join lead_enrichment.companies co on co.id = l.company_id
+        left join lead_enrichment.company_opportunities op on op.id = l.opportunity_id
+        left join lead_enrichment.campaign_assignment_decisions cad on cad.id::text = l.source_row_json ->> 'campaignAssignmentDecisionId'
+        left join lead_enrichment.campaigns c on c.id = l.campaign_id
+        left join lateral (select d.* from lead_enrichment.outbound_drafts d where d.lead_id = l.id order by d.updated_at desc limit 1) d on true
+        left join lateral (select ad.* from lead_ops.assignment_decisions ad where ad.assignment_target_type = 'lead' and ad.assignment_target_id = l.id::text order by ad.assigned_at desc limit 1) ad on true
+        left join lead_ops.salespeople sp on sp.id = ad.salesperson_id
+        order by l.updated_at desc
+        limit 12;
+  parameterSchema:
+    type: object
+    properties: {}
+  resultSchema:
+    type: array
+  policyRefs:
+    - policy:workspace-reader

@@ -1,0 +1,18 @@
+apiVersion: platform.psi/2026-03-01
+kind: component
+id: command-blockers-stat
+name: Command Blockers Stat
+spec:
+  type: Statistics
+  pageRef: page:command-center
+  layout:
+    desktop: { x: 30, y: 6, width: 10, height: 8 }
+    mobile: { x: 0, y: 39, width: 4, height: 8 }
+  properties:
+    primaryValueLabel: Blockers
+    primaryValue: "{{queries.getcommandcentersummary.rows.0.blocker_count}}"
+    hideSecondary: false
+    secondaryValueLabel: Unassigned
+    secondaryValue: "{{queries.getcommandcentersummary.rows.0.unassigned_count}}"
+    secondarySignDisplay: negative
+    dataQueryRef: query:getcommandcentersummary

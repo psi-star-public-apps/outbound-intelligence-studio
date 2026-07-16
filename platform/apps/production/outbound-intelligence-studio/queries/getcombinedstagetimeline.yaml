@@ -1,0 +1,71 @@
+apiVersion: platform.psi/2026-03-01
+kind: query
+id: getcombinedstagetimeline
+name: Get Combined Stage Timeline
+spec:
+  kind: workspace_db
+  providerSource:
+    sourceKind: workspace_db
+    providerKey: workspace-db
+    providerCatalogRevisionRef: provider_catalog_revision:target:20260531
+    providerDefinitionRef: provider_definition:workspace-db:20260531
+    providerCatalogOperationRef: provider_operation:workspace-db:query-execute:provider_definition_revision:workspace-db:20260531
+    parameterSchemaRef: parameter_schema:workspace-db:query_execute
+    resultPolicyRef: result_policy:workspace-db:query_execute
+    requestPolicyRef: provider_transport_policy:workspace-db:query-execute
+  operation: sql_execution
+  options:
+    operation: sql_execution
+    sql_execution:
+      sqlQuery: |
+        with selected_campaign as (
+          select coalesce(
+            (select case when state_json ->> 'campaignId' ~* '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$' then (state_json ->> 'campaignId')::uuid end from lead_enrichment.app_ui_state where app_handle = 'outbound-intelligence-studio' and actor_user_id = cast({{actor.id}} as text) and state_key = 'selected_campaign' order by updated_at desc limit 1),
+            (select case when state_json ->> 'campaignId' ~* '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$' then (state_json ->> 'campaignId')::uuid end from lead_enrichment.app_ui_state where app_handle = 'campaign-manager-v2' and actor_user_id = cast({{actor.id}} as text) and state_key = 'selected_campaign' order by updated_at desc limit 1),
+            (select case when state_json ->> 'campaignId' ~* '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$' then (state_json ->> 'campaignId')::uuid end from lead_enrichment.app_ui_state where app_handle = 'outbound-v2' and actor_user_id = cast({{actor.id}} as text) and state_key = 'selected_campaign' order by updated_at desc limit 1),
+            (select id from lead_enrichment.campaigns where is_active = true order by updated_at desc limit 1),
+            (select id from lead_enrichment.campaigns order by updated_at desc limit 1)
+          ) as campaign_id
+        ),
+        metrics as (
+          select
+            (select count(*) from lead_enrichment.intake_submissions) as intake_count,
+            (select count(*) from lead_enrichment.intake_submissions where processing_status = 'errored') as intake_error_count,
+            (select count(*) from lead_enrichment.campaign_assignment_decisions cad join selected_campaign sc on sc.campaign_id = cad.campaign_id where cad.assignment_status in ('pending_review', 'review_running')) as routing_review_count,
+            (select count(*) from lead_enrichment.campaign_assignment_decisions cad join selected_campaign sc on sc.campaign_id = cad.campaign_id where cad.assignment_status in ('approved', 'auto_assigned')) as routed_count,
+            (select count(*) from lead_enrichment.people p where case when p.profile_json #>> '{personSourcing,campaignId}' ~* '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$' then (p.profile_json #>> '{personSourcing,campaignId}')::uuid end = (select campaign_id from selected_campaign)) as sourced_people_count,
+            (select count(*) from lead_enrichment.company_profiles cp join selected_campaign sc on sc.campaign_id = cp.campaign_id) as company_profile_count,
+            (select count(*) from lead_enrichment.leads l join selected_campaign sc on sc.campaign_id = l.campaign_id where l.enrichment_status = 'completed') as enriched_count,
+            (select count(*) from lead_enrichment.leads l join selected_campaign sc on sc.campaign_id = l.campaign_id where l.score_status = 'completed') as scored_count,
+            (select count(*) from lead_enrichment.leads l join selected_campaign sc on sc.campaign_id = l.campaign_id where l.generation_status = 'completed') as generated_count,
+            (select count(*) from lead_enrichment.outbound_drafts d join selected_campaign sc on sc.campaign_id = d.campaign_id where d.send_status in ('ready_for_review', 'approved')) as ready_count,
+            (select count(*) from lead_enrichment.outbound_drafts d join selected_campaign sc on sc.campaign_id = d.campaign_id where d.send_status = 'sent') as sent_count,
+            (select count(*) from lead_ops.assignment_decisions ad join selected_campaign sc on sc.campaign_id = ad.campaign_id) as assignment_count,
+            (select max(created_at) from lead_ops.stage_run_log srl join selected_campaign sc on sc.campaign_id = srl.campaign_id) as last_run_at
+        ),
+        campaign as (
+          select c.* from lead_enrichment.campaigns c join selected_campaign sc on sc.campaign_id = c.id
+        )
+        select id, title, "subTitle", date, status, "iconBackgroundColor"
+        from (
+          select 1 as sort_order, 'setup' as id, 'Campaign setup' as title, coalesce((select name from campaign), 'No selected campaign') as "subTitle", to_char((select updated_at from campaign), 'YYYY-MM-DD HH24:MI') as date, case when (select campaign_id from selected_campaign) is not null then 'ready' else 'blocked' end as status, '#37B7B2' as "iconBackgroundColor"
+          union all select 2, 'intake', 'Intake', intake_count::text || ' submission(s); ' || intake_error_count::text || ' error(s).', null, case when intake_error_count > 0 then 'blocked' when intake_count > 0 then 'ready' else 'waiting' end, case when intake_error_count > 0 then '#FF5F6D' when intake_count > 0 then '#30D0FF' else '#7B8194' end from metrics
+          union all select 3, 'routing', 'Campaign routing', routed_count::text || ' routed; ' || routing_review_count::text || ' need review.', null, case when routing_review_count > 0 then 'review' when routed_count > 0 then 'ready' else 'waiting' end, case when routing_review_count > 0 then '#F2B84B' when routed_count > 0 then '#53D769' else '#7B8194' end from metrics
+          union all select 4, 'sales-routing', 'Salesperson routing', assignment_count::text || ' assignment decision(s).', null, case when assignment_count > 0 then 'ready' else 'waiting' end, case when assignment_count > 0 then '#53D769' else '#7B8194' end from metrics
+          union all select 5, 'source', 'People sourcing', sourced_people_count::text || ' sourced people.', null, case when sourced_people_count > 0 then 'ready' else 'waiting' end, case when sourced_people_count > 0 then '#53D769' else '#7B8194' end from metrics
+          union all select 6, 'company-research', 'Company research', company_profile_count::text || ' company profile(s).', null, case when company_profile_count > 0 then 'ready' else 'waiting' end, case when company_profile_count > 0 then '#53D769' else '#7B8194' end from metrics
+          union all select 7, 'enrichment', 'Lead enrichment', enriched_count::text || ' enriched lead(s).', null, case when enriched_count > 0 then 'ready' else 'waiting' end, case when enriched_count > 0 then '#53D769' else '#7B8194' end from metrics
+          union all select 8, 'scoring', 'Lead scoring', scored_count::text || ' scored lead(s).', null, case when scored_count > 0 then 'ready' else 'waiting' end, case when scored_count > 0 then '#53D769' else '#7B8194' end from metrics
+          union all select 9, 'generation', 'Message generation', generated_count::text || ' generated message(s).', null, case when generated_count > 0 then 'ready' else 'waiting' end, case when generated_count > 0 then '#53D769' else '#7B8194' end from metrics
+          union all select 10, 'review', 'Review desk', ready_count::text || ' ready draft(s).', null, case when ready_count > 0 then 'review' else 'waiting' end, case when ready_count > 0 then '#F2B84B' else '#7B8194' end from metrics
+          union all select 11, 'send', 'Send and delivery', sent_count::text || ' sent message(s).', null, case when sent_count > 0 then 'complete' else 'waiting' end, case when sent_count > 0 then '#53D769' else '#7B8194' end from metrics
+          union all select 12, 'run-console', 'Run console', 'Last stage run: ' || coalesce(to_char(last_run_at, 'YYYY-MM-DD HH24:MI'), 'none'), to_char(last_run_at, 'YYYY-MM-DD HH24:MI'), case when last_run_at is not null then 'ready' else 'idle' end, case when last_run_at is not null then '#30D0FF' else '#7B8194' end from metrics
+        ) timeline
+        order by sort_order;
+  parameterSchema:
+    type: object
+    properties: {}
+  resultSchema:
+    type: array
+  policyRefs:
+    - policy:workspace-reader

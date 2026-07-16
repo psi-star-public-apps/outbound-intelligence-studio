@@ -1,0 +1,14 @@
+apiVersion: platform.psi/2026-03-01
+kind: component
+id: command-run-diagnostics-header
+name: Command Run Diagnostics Header
+spec:
+  type: Text
+  pageRef: page:command-center
+  parentRef: frameSurface:command-run-diagnostics-drawer
+  slotName: default
+  layout:
+    desktop: { x: 0, y: 0, width: 40, height: 5 }
+    mobile: { x: 0, y: 0, width: 4, height: 5 }
+  properties:
+    text: Run Diagnostics

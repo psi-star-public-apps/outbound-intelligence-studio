@@ -1,0 +1,20 @@
+apiVersion: platform.psi/2026-03-01
+kind: page
+id: campaign-lab
+name: Campaign Lab
+spec:
+  handle: campaign-lab
+  title: Campaign Lab
+  route: /campaign-lab
+  navigation:
+    label: Campaign Lab
+    order: 3
+  rootComponentRefs:
+    - component:campaign-lab-title
+    - component:campaigns-table
+    - component:campaign-research-table
+    - component:message-settings-table
+  rootFrameSurfaceRefs:
+    - frameSurface:campaign-drawer
+  policyRefs:
+    - policy:workspace-reader

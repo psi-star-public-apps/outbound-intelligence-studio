@@ -1,0 +1,12 @@
+apiVersion: platform.psi/2026-03-01
+kind: component
+id: pipeline-title
+name: Pipeline Title
+spec:
+  type: Text
+  pageRef: page:pipeline
+  layout:
+    desktop: { x: 0, y: 0, width: 30, height: 5 }
+    mobile: { x: 0, y: 0, width: 4, height: 6 }
+  properties:
+    text: Unified Lifecycle Pipeline\nOne table for intake, routing, sourcing, enrichment, scoring, generation, review, assignment, and send status.

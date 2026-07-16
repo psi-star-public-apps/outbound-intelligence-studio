@@ -1,0 +1,45 @@
+apiVersion: platform.psi/2026-03-01
+kind: query
+id: getintakesummarycombined
+name: Get Intake Summary Combined
+spec:
+  kind: workspace_db
+  providerSource:
+    sourceKind: workspace_db
+    providerKey: workspace-db
+    providerCatalogRevisionRef: provider_catalog_revision:target:20260531
+    providerDefinitionRef: provider_definition:workspace-db:20260531
+    providerCatalogOperationRef: provider_operation:workspace-db:query-execute:provider_definition_revision:workspace-db:20260531
+    parameterSchemaRef: parameter_schema:workspace-db:query_execute
+    resultPolicyRef: result_policy:workspace-db:query_execute
+    requestPolicyRef: provider_transport_policy:workspace-db:query-execute
+  operation: sql_execution
+  options:
+    operation: sql_execution
+    sql_execution:
+      sqlQuery: |
+        with latest_assignment as (
+          select distinct on (cad.intake_submission_id)
+            cad.intake_submission_id,
+            cad.assignment_status
+          from lead_enrichment.campaign_assignment_decisions cad
+          where cad.intake_submission_id is not null
+          order by cad.intake_submission_id, cad.updated_at desc
+        )
+        select
+          'intake-summary' as id,
+          count(*) filter (where s.processing_status = 'queued') as queued_count,
+          count(*) filter (where s.processing_status = 'processing') as processing_count,
+          count(*) filter (where s.processing_status = 'errored') as errored_count,
+          count(*) filter (where s.processing_stage = 'routing_review' or la.assignment_status in ('pending_review', 'review_running')) as routing_review_count,
+          count(*) filter (where s.processing_status = 'routed' or la.assignment_status in ('approved', 'auto_assigned')) as routed_count,
+          max(s.updated_at) as updated_at
+        from lead_enrichment.intake_submissions s
+        left join latest_assignment la on la.intake_submission_id = s.id;
+  parameterSchema:
+    type: object
+    properties: {}
+  resultSchema:
+    type: array
+  policyRefs:
+    - policy:workspace-reader

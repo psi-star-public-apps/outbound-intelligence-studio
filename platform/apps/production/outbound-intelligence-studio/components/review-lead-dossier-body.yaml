@@ -1,0 +1,27 @@
+apiVersion: platform.psi/2026-03-01
+kind: component
+id: review-lead-dossier-body
+name: Review Lead Dossier Body
+spec:
+  type: Table
+  pageRef: page:review-desk
+  parentRef: frameSurface:review-lead-dossier-drawer
+  slotName: default
+  layout:
+    desktop: { x: 0, y: 6, width: 40, height: 44 }
+    mobile: { x: 0, y: 6, width: 4, height: 32 }
+  properties:
+    title: Selected lead context
+    dataQueryRef: query:get-lead-dossier
+    rowKeyField: id
+    rowsPerPage: 8
+    displaySearchBox: false
+    columnData:
+      - { id: company_name, name: Company, key: company_name }
+      - { id: full_name, name: Lead, key: full_name }
+      - { id: score_label, name: Score, key: score_label }
+      - { id: owner_label, name: Owner, key: owner_label }
+      - { id: draft_status, name: Draft, key: draft_status }
+  styles:
+    borderRadius: 12
+    contentWrap: true

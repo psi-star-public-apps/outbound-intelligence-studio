@@ -1,0 +1,14 @@
+apiVersion: platform.psi/2026-03-01
+kind: component
+id: audit-run-diagnostics-header
+name: Audit Run Diagnostics Header
+spec:
+  type: Text
+  pageRef: page:audit
+  parentRef: frameSurface:audit-run-diagnostics-drawer
+  slotName: default
+  layout:
+    desktop: { x: 0, y: 0, width: 40, height: 5 }
+    mobile: { x: 0, y: 0, width: 4, height: 5 }
+  properties:
+    text: Run Diagnostics

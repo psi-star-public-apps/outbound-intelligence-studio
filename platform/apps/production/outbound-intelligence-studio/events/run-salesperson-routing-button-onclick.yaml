@@ -1,0 +1,15 @@
+apiVersion: platform.psi/2026-03-01
+kind: event
+id: run-salesperson-routing-button-onclick
+name: Run Salesperson Routing Button On Click
+spec:
+  sourceRef: component:run-salesperson-routing-button
+  sourceSurface: component
+  trigger: onClick
+  actions:
+    - kind: controlComponent
+      targetRef: frameSurface:routing-run-confirmation-modal
+      componentActionHandle: show
+      componentActionParams: {}
+  policyRefs:
+    - policy:workspace-reader

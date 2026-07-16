@@ -1,0 +1,21 @@
+apiVersion: platform.psi/2026-03-01
+kind: component
+id: routing-run-confirm-button
+name: Routing Run Confirm Button
+spec:
+  type: Button
+  pageRef: page:routing-admin
+  parentRef: frameSurface:routing-run-confirmation-modal
+  slotName: default
+  layout:
+    desktop: { x: 28, y: 35, width: 12, height: 4 }
+    mobile: { x: 0, y: 35, width: 4, height: 4 }
+  properties:
+    text: Confirm And Run
+    label: Confirm And Run
+    visibility: true
+    disabledState: false
+    loadingState: false
+  styles:
+    type: primary
+    borderRadius: 12

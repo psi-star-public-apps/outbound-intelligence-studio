@@ -1,0 +1,27 @@
+apiVersion: platform.psi/2026-03-01
+kind: frameSurface
+id: command-lead-dossier-drawer
+name: Command Lead Dossier Drawer
+spec:
+  type: DrawerFrame
+  global: false
+  pageRef: page:command-center
+  slotName: default
+  childOrder:
+    - component:command-lead-dossier-header
+    - component:command-lead-dossier-body
+  hidden: true
+  showInEditor: true
+  showOverlay: true
+  overlayInteraction: true
+  hideOnEscape: true
+  loading: false
+  width: custom
+  customWidth: 42%
+  padding: normal
+  showHeader: true
+  showFooter: false
+  showHeaderBorder: true
+  showFooterBorder: true
+  showOnDesktop: true
+  showOnMobile: false

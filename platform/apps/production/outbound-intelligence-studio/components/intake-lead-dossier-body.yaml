@@ -1,0 +1,27 @@
+apiVersion: platform.psi/2026-03-01
+kind: component
+id: intake-lead-dossier-body
+name: Intake Lead Dossier Body
+spec:
+  type: Table
+  pageRef: page:intake
+  parentRef: frameSurface:intake-lead-dossier-drawer
+  slotName: default
+  layout:
+    desktop: { x: 0, y: 6, width: 40, height: 44 }
+    mobile: { x: 0, y: 6, width: 4, height: 32 }
+  properties:
+    title: Selected intake context
+    dataQueryRef: query:get-lead-dossier
+    rowKeyField: id
+    rowsPerPage: 8
+    displaySearchBox: false
+    columnData:
+      - { id: company_name, name: Company, key: company_name }
+      - { id: intake_status, name: Intake, key: intake_status }
+      - { id: opportunity_text, name: Opportunity, key: opportunity_text }
+      - { id: routing_status, name: Routing, key: routing_status }
+      - { id: assigned_campaign_name, name: Campaign, key: assigned_campaign_name }
+  styles:
+    borderRadius: 12
+    contentWrap: true

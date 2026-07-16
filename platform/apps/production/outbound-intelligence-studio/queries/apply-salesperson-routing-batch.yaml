@@ -1,0 +1,332 @@
+apiVersion: platform.psi/2026-03-01
+kind: query
+id: apply-salesperson-routing-batch
+name: Apply Salesperson Routing Batch
+spec:
+  kind: workspace_db
+  providerSource:
+    sourceKind: workspace_db
+    providerKey: workspace-db
+    providerCatalogRevisionRef: provider_catalog_revision:target:20260531
+    providerDefinitionRef: provider_definition:workspace-db:20260531
+    providerCatalogOperationRef: provider_operation:workspace-db:query-execute:provider_definition_revision:workspace-db:20260531
+    parameterSchemaRef: parameter_schema:workspace-db:query_execute
+    resultPolicyRef: result_policy:workspace-db:query_execute
+    requestPolicyRef: provider_transport_policy:workspace-db:query-execute
+  operation: sql_execution
+  options:
+    operation: sql_execution
+    sql_execution:
+      sqlQuery: |
+        with selected_campaign as (
+          select coalesce(
+            (select case when state_json ->> 'campaignId' ~* '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$' then (state_json ->> 'campaignId')::uuid end from lead_enrichment.app_ui_state where app_handle = 'outbound-intelligence-studio' and actor_user_id = cast({{actor.id}} as text) and state_key = 'selected_campaign' order by updated_at desc limit 1),
+            (select id from lead_enrichment.campaigns where is_active = true order by updated_at desc limit 1),
+            (select id from lead_enrichment.campaigns order by updated_at desc limit 1)
+          ) as campaign_id
+        ),
+        candidates as (
+          select
+            l.id as lead_id,
+            l.campaign_id,
+            l.company_id,
+            l.normalized_company_key,
+            coalesce(co.company_name, l.company_name, 'Unknown company') as company_name,
+            co.company_industry,
+            coalesce(co.company_website, l.company_website, '') as company_website,
+            l.location,
+            l.score_label,
+            l.contactability_status,
+            l.updated_at
+          from lead_enrichment.leads l
+          join selected_campaign sc on sc.campaign_id = l.campaign_id
+          left join lead_enrichment.companies co on co.id = l.company_id
+          where not exists (
+            select 1 from lead_ops.assignment_decisions ad
+            where ad.assignment_target_type = 'lead'
+              and ad.assignment_target_id = l.id::text
+              and (ad.expires_at is null or ad.expires_at > now())
+          )
+          order by l.updated_at desc
+          limit coalesce(case when {{parameters.batchSize}} ~ '^[0-9]+$' then {{parameters.batchSize}}::integer end, 50)
+        ),
+        manual_override as (
+          select distinct on (c.lead_id)
+            c.lead_id,
+            ao.salesperson_id,
+            ao.team_id,
+            'manual_override' as assignment_source,
+            ao.reason as reasoning_summary
+          from candidates c
+          join lead_ops.assignment_overrides ao on ao.status = 'active'
+            and (ao.expires_at is null or ao.expires_at > now())
+            and (
+              (ao.assignment_target_type = 'lead' and ao.assignment_target_id = c.lead_id::text)
+              or (ao.assignment_target_type = 'company' and ao.assignment_target_id = c.company_id::text)
+            )
+          order by c.lead_id, ao.created_at desc
+        ),
+        account_owner as (
+          select distinct on (c.lead_id)
+            c.lead_id,
+            ad.salesperson_id,
+            ad.team_id,
+            'account_ownership' as assignment_source,
+            'Preserved existing company ownership' as reasoning_summary
+          from candidates c
+          join lead_ops.assignment_decisions ad on ad.assignment_target_type = 'company'
+            and ad.assignment_target_id = c.company_id::text
+            and ad.assignment_status = 'assigned'
+            and (ad.expires_at is null or ad.expires_at > now())
+          order by c.lead_id, ad.assigned_at desc
+        ),
+        active_rules as (
+          select rr.*
+          from lead_ops.routing_rules rr
+          join selected_campaign sc on true
+          where rr.status = 'active'
+            and (rr.starts_at is null or rr.starts_at <= now())
+            and (rr.ends_at is null or rr.ends_at > now())
+            and (rr.rule_scope = 'global' or rr.campaign_id = sc.campaign_id or rr.campaign_id is null)
+        ),
+        matching_rules as (
+          select c.lead_id, rr.id as routing_rule_id, rr.priority, rr.fallback_queue, rr.capacity_policy, rr.round_robin_cursor
+          from candidates c
+          join active_rules rr on true
+          where not exists (
+            select 1
+            from lead_ops.routing_rule_conditions rc
+            where rc.routing_rule_id = rr.id
+              and rc.status = 'active'
+              and not (
+                (rc.condition_kind = 'company_industry' and lower(coalesce(c.company_industry, '')) = lower(coalesce(rc.value_text, '')))
+                or (rc.condition_kind = 'company_domain' and lower(coalesce(c.company_website, '')) like '%' || lower(coalesce(rc.value_text, '')) || '%')
+                or (rc.condition_kind = 'location' and lower(coalesce(c.location, '')) like '%' || lower(coalesce(rc.value_text, '')) || '%')
+                or (rc.condition_kind = 'score_label' and lower(coalesce(c.score_label, '')) = lower(coalesce(rc.value_text, '')))
+                or (rc.condition_kind = 'contactability_status' and lower(coalesce(c.contactability_status, '')) = lower(coalesce(rc.value_text, '')))
+              )
+          )
+        ),
+        expanded_owner_pool as (
+          select
+            mr.lead_id,
+            mr.routing_rule_id,
+            mr.priority,
+            mr.fallback_queue,
+            mr.capacity_policy,
+            mr.round_robin_cursor,
+            coalesce(rop.salesperson_id, stm.salesperson_id) as salesperson_id,
+            coalesce(rop.team_id, stm.team_id) as team_id,
+            rop.pool_rank,
+            rop.weight
+          from matching_rules mr
+          join lead_ops.routing_rule_owner_pools rop on rop.routing_rule_id = mr.routing_rule_id and rop.status = 'active'
+          left join lead_ops.salesperson_team_memberships stm on stm.team_id = rop.team_id and stm.status = 'active'
+        ),
+        capacity_filtered_pool as (
+          select eop.*
+          from expanded_owner_pool eop
+          join lead_ops.salespeople sp on sp.id = eop.salesperson_id and sp.status = 'active'
+          left join lateral (
+            select scs.* from lead_ops.salesperson_capacity_snapshots scs where scs.salesperson_id = sp.id order by scs.captured_at desc limit 1
+          ) scs on true
+          where eop.salesperson_id is not null
+            and (
+              eop.capacity_policy <> 'hard'
+              or scs.id is null
+              or (
+                coalesce(scs.assigned_today_count, 0) < sp.daily_capacity
+                and coalesce(scs.assigned_week_count, 0) < sp.weekly_capacity
+                and coalesce(scs.open_work_count, 0) < sp.open_work_capacity
+              )
+            )
+        ),
+        rules_engine_choice as (
+          select distinct on (lead_id)
+            lead_id,
+            salesperson_id,
+            team_id,
+            routing_rule_id,
+            fallback_queue,
+            'rules_engine' as assignment_source,
+            'Matched active routing rule and owner pool' as reasoning_summary
+          from capacity_filtered_pool
+          order by lead_id, priority asc, ((pool_rank + round_robin_cursor) % 100000) asc, weight desc
+        ),
+        final_choice as (
+          select
+            c.lead_id,
+            c.campaign_id,
+            c.company_id,
+            coalesce(mo.salesperson_id, ao.salesperson_id, rec.salesperson_id) as salesperson_id,
+            coalesce(mo.team_id, ao.team_id, rec.team_id) as team_id,
+            rec.routing_rule_id,
+            coalesce(mo.assignment_source, ao.assignment_source, rec.assignment_source, 'fallback') as assignment_source,
+            case when coalesce(mo.salesperson_id, ao.salesperson_id, rec.salesperson_id) is null then 'fallback' else 'assigned' end as assignment_status,
+            case when coalesce(mo.salesperson_id, ao.salesperson_id, rec.salesperson_id) is null then coalesce(rec.fallback_queue, 'manager_review') else null end as fallback_queue,
+            coalesce(mo.reasoning_summary, ao.reasoning_summary, rec.reasoning_summary, 'No eligible owner after manual override, account ownership, rule matching, capacity, and round-robin checks') as reasoning_summary
+          from candidates c
+          left join manual_override mo on mo.lead_id = c.lead_id
+          left join account_owner ao on ao.lead_id = c.lead_id
+          left join rules_engine_choice rec on rec.lead_id = c.lead_id
+        ),
+        inserted_decisions as (
+          insert into lead_ops.assignment_decisions (
+            id,
+            assignment_target_type,
+            assignment_target_id,
+            campaign_id,
+            company_id,
+            lead_id,
+            salesperson_id,
+            team_id,
+            routing_rule_id,
+            assignment_status,
+            assignment_source,
+            fallback_queue,
+            reasoning_summary,
+            decision_json,
+            actor_user_id,
+            assigned_at,
+            created_at
+          )
+          select
+            gen_random_uuid(),
+            'lead',
+            fc.lead_id::text,
+            fc.campaign_id,
+            fc.company_id,
+            fc.lead_id,
+            fc.salesperson_id,
+            fc.team_id,
+            fc.routing_rule_id,
+            fc.assignment_status,
+            fc.assignment_source,
+            fc.fallback_queue,
+            fc.reasoning_summary,
+            jsonb_build_object(
+              'routingOrder', jsonb_build_array('manual_override', 'account_ownership', 'campaign_policy', 'territory_rules', 'capacity_gate', 'round_robin', 'fallback_queue'),
+              'appliedBy', cast({{actor.id}} as text)
+            ),
+            cast({{actor.id}} as text),
+            now(),
+            now()
+          from final_choice fc
+          returning *
+        ),
+        updated_round_robin as (
+          update lead_ops.routing_rules rr
+          set
+            round_robin_cursor = rr.round_robin_cursor + routed.assignment_count,
+            updated_at = now()
+          from (
+            select routing_rule_id, count(*)::integer as assignment_count
+            from inserted_decisions
+            where routing_rule_id is not null
+              and assignment_status = 'assigned'
+            group by routing_rule_id
+          ) routed
+          where rr.id = routed.routing_rule_id
+          returning rr.id
+        ),
+        refreshed_capacity as (
+          insert into lead_ops.salesperson_capacity_snapshots (
+            id,
+            salesperson_id,
+            open_work_count,
+            assigned_today_count,
+            assigned_week_count,
+            capacity_status,
+            snapshot_json,
+            captured_at
+          )
+          select
+            gen_random_uuid(),
+            sp.id,
+            workload.open_work_count,
+            workload.assigned_today_count,
+            workload.assigned_week_count,
+            case
+              when workload.open_work_count >= sp.open_work_capacity
+                or workload.assigned_today_count >= sp.daily_capacity
+                or workload.assigned_week_count >= sp.weekly_capacity
+              then 'at_capacity'
+              else 'available'
+            end,
+            jsonb_build_object(
+              'source', 'apply_salesperson_routing_batch',
+              'openWorkCapacity', sp.open_work_capacity,
+              'dailyCapacity', sp.daily_capacity,
+              'weeklyCapacity', sp.weekly_capacity
+            ),
+            now()
+          from (
+            select distinct salesperson_id
+            from inserted_decisions
+            where salesperson_id is not null
+          ) touched
+          join lead_ops.salespeople sp on sp.id = touched.salesperson_id
+          cross join lateral (
+            select
+              count(*) filter (where ad.assignment_status = 'assigned' and (ad.expires_at is null or ad.expires_at > now()))::integer as open_work_count,
+              count(*) filter (where ad.assigned_at >= date_trunc('day', now()))::integer as assigned_today_count,
+              count(*) filter (where ad.assigned_at >= date_trunc('week', now()))::integer as assigned_week_count
+            from lead_ops.assignment_decisions ad
+            where ad.salesperson_id = sp.id
+          ) workload
+          returning id
+        ),
+        run_log as (
+          insert into lead_ops.stage_run_log (
+            id,
+            campaign_id,
+            stage_name,
+            action_key,
+            status,
+            actor_user_id,
+            flow_id,
+            started_at,
+            completed_at,
+            payload_json,
+            created_at
+          )
+          select
+            gen_random_uuid(),
+            (select campaign_id from selected_campaign),
+            'salesperson_routing',
+            'apply_salesperson_routing_batch',
+            'completed',
+            cast({{actor.id}} as text),
+            'outbound-intelligence-studio-salesperson-routing',
+            now(),
+            now(),
+            jsonb_build_object('assignedCount', count(*), 'batchSize', coalesce(case when {{parameters.batchSize}} ~ '^[0-9]+$' then {{parameters.batchSize}}::integer end, 50)),
+            now()
+          from inserted_decisions
+          returning id
+        )
+        select
+          id,
+          assignment_target_type,
+          assignment_target_id,
+          campaign_id,
+          company_id,
+          lead_id,
+          salesperson_id,
+          team_id,
+          assignment_status,
+          assignment_source,
+          fallback_queue,
+          reasoning_summary,
+          assigned_at
+        from inserted_decisions
+        order by assigned_at desc;
+  parameterSchema:
+    type: object
+    properties:
+      batchSize:
+        type: string
+  resultSchema:
+    type: array
+  policyRefs:
+    - policy:workspace-reader

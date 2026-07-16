@@ -1,0 +1,27 @@
+apiVersion: platform.psi/2026-03-01
+kind: frameSurface
+id: setup-gap-drawer
+name: Setup Gap Drawer
+spec:
+  type: DrawerFrame
+  global: false
+  pageRef: page:setup-guide
+  slotName: default
+  childOrder:
+    - component:setup-gap-header
+    - component:setup-gap-body
+  hidden: true
+  showInEditor: true
+  showOverlay: true
+  overlayInteraction: true
+  hideOnEscape: true
+  loading: false
+  width: custom
+  customWidth: 44%
+  padding: normal
+  showHeader: true
+  showFooter: false
+  showHeaderBorder: true
+  showFooterBorder: true
+  showOnDesktop: true
+  showOnMobile: false

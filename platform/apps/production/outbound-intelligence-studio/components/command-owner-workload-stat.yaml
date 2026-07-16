@@ -1,0 +1,18 @@
+apiVersion: platform.psi/2026-03-01
+kind: component
+id: command-owner-workload-stat
+name: Command Owner Workload Stat
+spec:
+  type: Statistics
+  pageRef: page:command-center
+  layout:
+    desktop: { x: 20, y: 6, width: 10, height: 8 }
+    mobile: { x: 0, y: 30, width: 4, height: 8 }
+  properties:
+    primaryValueLabel: Assigned owners
+    primaryValue: "{{queries.getcommandcentersummary.rows.0.assigned_owner_count}}"
+    hideSecondary: false
+    secondaryValueLabel: Fallback queue
+    secondaryValue: "{{queries.getcommandcentersummary.rows.0.fallback_count}}"
+    secondarySignDisplay: negative
+    dataQueryRef: query:getcommandcentersummary

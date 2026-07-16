@@ -1,0 +1,41 @@
+apiVersion: platform.psi/2026-03-01
+kind: component
+id: command-lifecycle-board-table
+name: Command Lifecycle Board Table
+spec:
+  type: Table
+  pageRef: page:command-center
+  layout:
+    desktop: { x: 13, y: 15, width: 27, height: 58 }
+    mobile: { x: 0, y: 48, width: 4, height: 40 }
+  properties:
+    title: Unified lifecycle board
+    dataQueryRef: query:list-lifecycle-board-rows
+    rowKeyField: id
+    rowsPerPage: 18
+    displaySearchBox: true
+    showFilterButton: true
+    showDownloadButton: true
+    allowSelection: true
+    selectionMode: single
+    inlineEditing: false
+    showDetailPanel: true
+    detailMode: drawer
+    columnData:
+      - { id: company_name, name: Account, key: company_name }
+      - { id: campaign_name, name: Campaign, key: campaign_name }
+      - { id: owner_label, name: Owner, key: owner_label }
+      - { id: lifecycle_stage, name: Stage, key: lifecycle_stage }
+      - { id: routing_status, name: Routing, key: routing_status }
+      - { id: enrichment_status, name: Enrichment, key: enrichment_status }
+      - { id: score_label, name: Score, key: score_label }
+      - { id: generation_status, name: Generation, key: generation_status }
+      - { id: review_status, name: Review, key: review_status }
+      - { id: next_action, name: Next Action, key: next_action }
+      - { id: updated_at, name: Updated, key: updated_at }
+  styles:
+    borderRadius: 12
+    contentWrap: true
+    columnHeaderWrap: wrap
+    maxRowHeight: custom
+    maxRowHeightValue: 96

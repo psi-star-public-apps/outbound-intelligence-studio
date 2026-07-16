@@ -1,0 +1,157 @@
+apiVersion: platform.psi/2026-03-01
+kind: query
+id: list-lifecycle-board-rows
+name: List Lifecycle Board Rows
+spec:
+  kind: workspace_db
+  providerSource:
+    sourceKind: workspace_db
+    providerKey: workspace-db
+    providerCatalogRevisionRef: provider_catalog_revision:target:20260531
+    providerDefinitionRef: provider_definition:workspace-db:20260531
+    providerCatalogOperationRef: provider_operation:workspace-db:query-execute:provider_definition_revision:workspace-db:20260531
+    parameterSchemaRef: parameter_schema:workspace-db:query_execute
+    resultPolicyRef: result_policy:workspace-db:query_execute
+    requestPolicyRef: provider_transport_policy:workspace-db:query-execute
+  operation: sql_execution
+  options:
+    operation: sql_execution
+    sql_execution:
+      sqlQuery: |
+        with selected_campaign as (
+          select coalesce(
+            case when {{parameters.campaignId}} ~* '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$' then {{parameters.campaignId}}::uuid end,
+            (select case when state_json ->> 'campaignId' ~* '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$' then (state_json ->> 'campaignId')::uuid end from lead_enrichment.app_ui_state where app_handle = 'outbound-intelligence-studio' and actor_user_id = cast({{actor.id}} as text) and state_key = 'selected_campaign' order by updated_at desc limit 1),
+            (select case when state_json ->> 'campaignId' ~* '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$' then (state_json ->> 'campaignId')::uuid end from lead_enrichment.app_ui_state where app_handle = 'campaign-manager-v2' and actor_user_id = cast({{actor.id}} as text) and state_key = 'selected_campaign' order by updated_at desc limit 1),
+            (select case when state_json ->> 'campaignId' ~* '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$' then (state_json ->> 'campaignId')::uuid end from lead_enrichment.app_ui_state where app_handle = 'outbound-v2' and actor_user_id = cast({{actor.id}} as text) and state_key = 'selected_campaign' order by updated_at desc limit 1),
+            (select id from lead_enrichment.campaigns where is_active = true order by updated_at desc limit 1),
+            (select id from lead_enrichment.campaigns order by updated_at desc limit 1)
+          ) as campaign_id
+        ),
+        latest_assignment as (
+          select distinct on (assignment_target_type, assignment_target_id)
+            ad.*
+          from lead_ops.assignment_decisions ad
+          order by assignment_target_type, assignment_target_id, assigned_at desc
+        ),
+        lead_rows as (
+          select
+            l.id::text as id,
+            l.campaign_id,
+            c.name as campaign_name,
+            coalesce(co.company_name, l.company_name, l.normalized_company_key, 'Unknown account') as company_name,
+            coalesce(co.company_website, l.company_website, '') as company_website,
+            l.company_id,
+            l.opportunity_id,
+            l.id as lead_id,
+            od.id as outbound_draft_id,
+            coalesce(l.full_name, '') as full_name,
+            coalesce(sp.display_name, 'Unassigned') as owner_label,
+            st.name as team_name,
+            coalesce(ad.assignment_source, case when ad.id is null then 'unassigned' else 'unknown' end) as assignment_source,
+            coalesce(ad.assignment_status, case when ad.id is null then 'unassigned' else 'assigned' end) as assignment_status,
+            coalesce(ad.fallback_queue, '') as fallback_queue,
+            coalesce(cad.assignment_status, '') as routing_status,
+            coalesce(cad.person_sourcing_status, '') as sourcing_status,
+            coalesce(l.enrichment_status, 'pending') as enrichment_status,
+            coalesce(l.score_status, 'pending') as score_status,
+            coalesce(l.score_label, '') as score_label,
+            coalesce(l.contactability_status, 'unreachable') as contactability_status,
+            coalesce(l.generation_status, 'pending') as generation_status,
+            coalesce(od.review_status, 'pending_review') as review_status,
+            coalesce(od.send_status, 'not_ready') as send_status,
+            case
+              when coalesce(od.send_status, '') = 'sent' then 'sent'
+              when coalesce(od.send_status, '') in ('ready_for_review', 'approval_requested', 'approved') then 'draft_review'
+              when coalesce(l.generation_status, 'pending') = 'completed' then 'draft_review'
+              when coalesce(l.score_status, 'pending') = 'completed' and coalesce(l.score_label, '') in ('A', 'B') and coalesce(l.contactability_status, 'unreachable') = 'ready' then 'draft_generation'
+              when coalesce(l.score_status, 'pending') = 'completed' then 'scoring'
+              when coalesce(l.enrichment_status, 'pending') = 'completed' then 'scoring'
+              when l.id is not null then 'enrichment'
+              else 'routed'
+            end as lifecycle_stage,
+            case
+              when ad.id is null then 'Assign salesperson'
+              when coalesce(ad.fallback_queue, '') <> '' then 'Resolve fallback queue'
+              when coalesce(od.send_status, '') = 'sent' then 'Audit delivery'
+              when coalesce(od.send_status, '') in ('ready_for_review', 'approval_requested', 'approved') then 'Review and send'
+              when coalesce(l.generation_status, 'pending') <> 'completed' and coalesce(l.score_label, '') in ('A', 'B') and coalesce(l.contactability_status, 'unreachable') = 'ready' then 'Generate draft'
+              when coalesce(l.score_status, 'pending') <> 'completed' then 'Score lead'
+              when coalesce(l.enrichment_status, 'pending') <> 'completed' then 'Enrich lead'
+              else 'Inspect dossier'
+            end as next_action,
+            greatest(l.updated_at, coalesce(od.updated_at, l.updated_at), coalesce(ad.assigned_at, l.updated_at)) as updated_at
+          from lead_enrichment.leads l
+          join selected_campaign sc on sc.campaign_id = l.campaign_id
+          left join lead_enrichment.campaigns c on c.id = l.campaign_id
+          left join lead_enrichment.companies co on co.id = l.company_id
+          left join lead_enrichment.campaign_assignment_decisions cad on cad.id::text = l.source_row_json ->> 'campaignAssignmentDecisionId'
+          left join lateral (
+            select d.* from lead_enrichment.outbound_drafts d where d.lead_id = l.id order by d.updated_at desc limit 1
+          ) od on true
+          left join latest_assignment ad on ad.assignment_target_type = 'lead' and ad.assignment_target_id = l.id::text
+          left join lead_ops.salespeople sp on sp.id = ad.salesperson_id
+          left join lead_ops.sales_teams st on st.id = ad.team_id
+        ),
+        intake_rows as (
+          select
+            s.id::text as id,
+            case when s.assigned_campaign_id ~* '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$' then s.assigned_campaign_id::uuid end as campaign_id,
+            c.name as campaign_name,
+            coalesce(s.company_name, s.person_name, s.lead_url, 'Queued submission') as company_name,
+            '' as company_website,
+            null::uuid as company_id,
+            null::uuid as opportunity_id,
+            null::uuid as lead_id,
+            null::uuid as outbound_draft_id,
+            coalesce(s.person_name, s.founder_name, '') as full_name,
+            'Unassigned' as owner_label,
+            null::text as team_name,
+            'unassigned' as assignment_source,
+            'unassigned' as assignment_status,
+            '' as fallback_queue,
+            coalesce(la.assignment_status, '') as routing_status,
+            '' as sourcing_status,
+            '' as enrichment_status,
+            '' as score_status,
+            '' as score_label,
+            '' as contactability_status,
+            '' as generation_status,
+            '' as review_status,
+            '' as send_status,
+            case
+              when s.processing_status = 'errored' then 'blocked'
+              when s.processing_stage = 'routing_review' or la.assignment_status in ('pending_review', 'review_running') then 'routing_review'
+              when s.processing_stage = 'routed' or la.assignment_status in ('approved', 'auto_assigned') then 'routed'
+              when s.processing_stage = 'normalized' then 'needs_normalization'
+              else 'intake_queued'
+            end as lifecycle_stage,
+            case
+              when s.processing_status = 'errored' then 'Fix intake error'
+              when s.processing_stage = 'routing_review' or la.assignment_status in ('pending_review', 'review_running') then 'Review routing'
+              when s.processing_stage = 'queued' then 'Normalize submission'
+              else 'Inspect intake'
+            end as next_action,
+            s.updated_at
+          from lead_enrichment.intake_submissions s
+          left join lateral (
+            select cad.* from lead_enrichment.campaign_assignment_decisions cad where cad.intake_submission_id = s.id order by cad.updated_at desc limit 1
+          ) la on true
+          left join lead_enrichment.campaigns c on c.id = case when s.assigned_campaign_id ~* '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$' then s.assigned_campaign_id::uuid end
+          left join selected_campaign sc on true
+          where sc.campaign_id is null or s.assigned_campaign_id is null or case when s.assigned_campaign_id ~* '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$' then s.assigned_campaign_id::uuid end = sc.campaign_id
+        )
+        select * from lead_rows
+        union all
+        select * from intake_rows
+        order by updated_at desc nulls last
+        limit 250;
+  parameterSchema:
+    type: object
+    properties:
+      campaignId:
+        type: string
+  resultSchema:
+    type: array
+  policyRefs:
+    - policy:workspace-reader

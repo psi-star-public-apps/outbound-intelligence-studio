@@ -1,0 +1,26 @@
+apiVersion: platform.psi/2026-03-01
+kind: component
+id: command-filter-body
+name: Command Filter Body
+spec:
+  type: Table
+  pageRef: page:command-center
+  parentRef: frameSurface:command-filter-drawer
+  slotName: default
+  layout:
+    desktop: { x: 0, y: 6, width: 40, height: 44 }
+    mobile: { x: 0, y: 6, width: 4, height: 32 }
+  properties:
+    title: Saved filter views
+    dataQueryRef: query:list-saved-filter-views
+    rowKeyField: id
+    rowsPerPage: 12
+    displaySearchBox: true
+    showFilterButton: true
+    columnData:
+      - { id: view_name, name: View, key: view_name }
+      - { id: page_handle, name: Page, key: page_handle }
+      - { id: view_scope, name: Scope, key: view_scope }
+      - { id: is_default, name: Default, key: is_default }
+  styles:
+    borderRadius: 12

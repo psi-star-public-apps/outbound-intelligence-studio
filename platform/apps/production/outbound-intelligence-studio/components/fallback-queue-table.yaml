@@ -1,0 +1,29 @@
+apiVersion: platform.psi/2026-03-01
+kind: component
+id: fallback-queue-table
+name: Fallback Queue Table
+spec:
+  type: Table
+  pageRef: page:routing-admin
+  layout:
+    desktop: { x: 0, y: 35, width: 20, height: 28 }
+    mobile: { x: 0, y: 64, width: 4, height: 24 }
+  properties:
+    title: Fallback queue
+    dataQueryRef: query:list-fallback-queue
+    rowKeyField: id
+    rowsPerPage: 14
+    displaySearchBox: true
+    showFilterButton: true
+    showDownloadButton: true
+    allowSelection: true
+    selectionMode: single
+    columnData:
+      - { id: assignment_target_type, name: Target, key: assignment_target_type }
+      - { id: company_name, name: Company, key: company_name }
+      - { id: fallback_queue, name: Queue, key: fallback_queue }
+      - { id: reasoning_summary, name: Reason, key: reasoning_summary }
+      - { id: assigned_at, name: Assigned, key: assigned_at }
+  styles:
+    borderRadius: 12
+    contentWrap: true

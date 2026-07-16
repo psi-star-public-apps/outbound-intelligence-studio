@@ -1,0 +1,27 @@
+apiVersion: platform.psi/2026-03-01
+kind: frameSurface
+id: audit-lead-dossier-drawer
+name: Audit Lead Dossier Drawer
+spec:
+  type: DrawerFrame
+  global: false
+  pageRef: page:audit
+  slotName: default
+  childOrder:
+    - component:audit-lead-dossier-header
+    - component:audit-lead-dossier-body
+  hidden: true
+  showInEditor: true
+  showOverlay: true
+  overlayInteraction: true
+  hideOnEscape: true
+  loading: false
+  width: custom
+  customWidth: 42%
+  padding: normal
+  showHeader: true
+  showFooter: false
+  showHeaderBorder: true
+  showFooterBorder: true
+  showOnDesktop: true
+  showOnMobile: false

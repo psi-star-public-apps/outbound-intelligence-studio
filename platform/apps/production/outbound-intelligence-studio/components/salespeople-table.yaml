@@ -1,0 +1,27 @@
+apiVersion: platform.psi/2026-03-01
+kind: component
+id: salespeople-table
+name: Salespeople Table
+spec:
+  type: Table
+  pageRef: page:routing-admin
+  layout:
+    desktop: { x: 22, y: 6, width: 18, height: 28 }
+    mobile: { x: 0, y: 39, width: 4, height: 24 }
+  properties:
+    title: Salespeople and capacity
+    dataQueryRef: query:list-salespeople
+    rowKeyField: id
+    rowsPerPage: 12
+    displaySearchBox: true
+    showFilterButton: true
+    columnData:
+      - { id: display_name, name: Salesperson, key: display_name }
+      - { id: email, name: Email, key: email }
+      - { id: team_name, name: Team, key: team_name }
+      - { id: daily_capacity, name: Daily, key: daily_capacity }
+      - { id: open_work_capacity, name: Open Cap, key: open_work_capacity }
+      - { id: status, name: Status, key: status }
+  styles:
+    borderRadius: 12
+    contentWrap: true

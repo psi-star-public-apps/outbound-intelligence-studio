@@ -1,0 +1,20 @@
+apiVersion: platform.psi/2026-03-01
+kind: page
+id: run-console
+name: Run Console
+spec:
+  handle: run-console
+  title: Run Console
+  route: /run-console
+  navigation:
+    label: Run Console
+    order: 7
+  rootComponentRefs:
+    - component:run-console-title
+    - component:run-stage-timeline-list
+    - component:run-console-status-table
+    - component:run-blocker-table
+  rootFrameSurfaceRefs:
+    - frameSurface:run-diagnostics-drawer
+  policyRefs:
+    - policy:workspace-reader

@@ -1,0 +1,43 @@
+apiVersion: platform.psi/2026-03-01
+kind: query
+id: getreviewdesksummary
+name: Get Review Desk Summary
+spec:
+  kind: workspace_db
+  providerSource:
+    sourceKind: workspace_db
+    providerKey: workspace-db
+    providerCatalogRevisionRef: provider_catalog_revision:target:20260531
+    providerDefinitionRef: provider_definition:workspace-db:20260531
+    providerCatalogOperationRef: provider_operation:workspace-db:query-execute:provider_definition_revision:workspace-db:20260531
+    parameterSchemaRef: parameter_schema:workspace-db:query_execute
+    resultPolicyRef: result_policy:workspace-db:query_execute
+    requestPolicyRef: provider_transport_policy:workspace-db:query-execute
+  operation: sql_execution
+  options:
+    operation: sql_execution
+    sql_execution:
+      sqlQuery: |
+        select
+          'review-desk-summary' as id,
+          count(*) filter (where d.send_status in ('ready_for_review', 'approved')) as ready_count,
+          count(*) filter (where d.send_status = 'sent') as sent_count,
+          count(*) filter (where ad.salesperson_id is not null) as assigned_count,
+          count(*) filter (where ad.fallback_queue is not null or ad.assignment_status = 'fallback') as fallback_count,
+          max(d.updated_at) as updated_at
+        from lead_enrichment.outbound_drafts d
+        left join lateral (
+          select ad.*
+          from lead_ops.assignment_decisions ad
+          where (ad.assignment_target_type = 'draft' and ad.assignment_target_id = d.id::text)
+             or (ad.assignment_target_type = 'lead' and ad.assignment_target_id = d.lead_id::text)
+          order by ad.assigned_at desc
+          limit 1
+        ) ad on true;
+  parameterSchema:
+    type: object
+    properties: {}
+  resultSchema:
+    type: array
+  policyRefs:
+    - policy:workspace-reader

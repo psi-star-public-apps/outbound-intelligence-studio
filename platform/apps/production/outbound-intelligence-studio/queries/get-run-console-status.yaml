@@ -1,0 +1,52 @@
+apiVersion: platform.psi/2026-03-01
+kind: query
+id: get-run-console-status
+name: Get Run Console Status
+spec:
+  kind: workspace_db
+  providerSource:
+    sourceKind: workspace_db
+    providerKey: workspace-db
+    providerCatalogRevisionRef: provider_catalog_revision:target:20260531
+    providerDefinitionRef: provider_definition:workspace-db:20260531
+    providerCatalogOperationRef: provider_operation:workspace-db:query-execute:provider_definition_revision:workspace-db:20260531
+    parameterSchemaRef: parameter_schema:workspace-db:query_execute
+    resultPolicyRef: result_policy:workspace-db:query_execute
+    requestPolicyRef: provider_transport_policy:workspace-db:query-execute
+  operation: sql_execution
+  options:
+    operation: sql_execution
+    sql_execution:
+      sqlQuery: |
+        with stage_counts as (
+          select 'normalize' as id, 'Normalize intake' as stage_name, count(*) filter (where processing_status = 'queued') as eligible_count, count(*) filter (where processing_status = 'processing') as running_count, count(*) filter (where processing_status = 'errored') as blocker_count, max(updated_at) as last_activity_at from lead_enrichment.intake_submissions
+          union all
+          select 'routing', 'Campaign routing', count(*) filter (where assignment_status in ('pending_review', 'review_running')), count(*) filter (where assignment_status = 'review_running'), 0, max(updated_at) from lead_enrichment.campaign_assignment_decisions
+          union all
+          select 'assignment', 'Salesperson routing', count(*) filter (where ad.id is null), 0, count(*) filter (where ad.fallback_queue is not null), max(coalesce(ad.assigned_at, l.updated_at)) from lead_enrichment.leads l left join lead_ops.assignment_decisions ad on ad.assignment_target_type = 'lead' and ad.assignment_target_id = l.id::text
+          union all
+          select 'enrichment', 'Lead enrichment', count(*) filter (where enrichment_status = 'pending'), count(*) filter (where enrichment_status = 'running'), count(*) filter (where enrichment_status = 'error'), max(updated_at) from lead_enrichment.leads
+          union all
+          select 'scoring', 'Lead scoring', count(*) filter (where score_status = 'pending'), count(*) filter (where score_status = 'running'), count(*) filter (where score_status = 'error'), max(updated_at) from lead_enrichment.leads
+          union all
+          select 'generation', 'Message generation', count(*) filter (where generation_status = 'pending' and score_label in ('A','B')), count(*) filter (where generation_status = 'running'), count(*) filter (where generation_status = 'error'), max(updated_at) from lead_enrichment.leads
+          union all
+          select 'review-send', 'Review and send', count(*) filter (where send_status in ('ready_for_review','approved')), count(*) filter (where send_status = 'approval_requested'), count(*) filter (where send_status in ('failed','blocked')), max(updated_at) from lead_enrichment.outbound_drafts
+        )
+        select
+          id,
+          stage_name,
+          case when blocker_count > 0 then 'blocked' when running_count > 0 then 'running' when eligible_count > 0 then 'ready' else 'idle' end as status,
+          eligible_count,
+          running_count,
+          blocker_count,
+          last_activity_at
+        from stage_counts
+        order by case id when 'normalize' then 1 when 'routing' then 2 when 'assignment' then 3 when 'enrichment' then 4 when 'scoring' then 5 when 'generation' then 6 else 7 end;
+  parameterSchema:
+    type: object
+    properties: {}
+  resultSchema:
+    type: array
+  policyRefs:
+    - policy:workspace-reader

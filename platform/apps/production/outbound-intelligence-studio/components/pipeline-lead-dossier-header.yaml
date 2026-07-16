@@ -1,0 +1,14 @@
+apiVersion: platform.psi/2026-03-01
+kind: component
+id: pipeline-lead-dossier-header
+name: Pipeline Lead Dossier Header
+spec:
+  type: Text
+  pageRef: page:pipeline
+  parentRef: frameSurface:pipeline-lead-dossier-drawer
+  slotName: default
+  layout:
+    desktop: { x: 0, y: 0, width: 40, height: 5 }
+    mobile: { x: 0, y: 0, width: 4, height: 5 }
+  properties:
+    text: Pipeline Dossier

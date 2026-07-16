@@ -1,0 +1,55 @@
+apiVersion: platform.psi/2026-03-01
+kind: query
+id: get-campaign-drawer-context
+name: Get Campaign Drawer Context
+spec:
+  kind: workspace_db
+  providerSource:
+    sourceKind: workspace_db
+    providerKey: workspace-db
+    providerCatalogRevisionRef: provider_catalog_revision:target:20260531
+    providerDefinitionRef: provider_definition:workspace-db:20260531
+    providerCatalogOperationRef: provider_operation:workspace-db:query-execute:provider_definition_revision:workspace-db:20260531
+    parameterSchemaRef: parameter_schema:workspace-db:query_execute
+    resultPolicyRef: result_policy:workspace-db:query_execute
+    requestPolicyRef: provider_transport_policy:workspace-db:query-execute
+  operation: sql_execution
+  options:
+    operation: sql_execution
+    sql_execution:
+      sqlQuery: |
+        with selected_campaign as (
+          select coalesce(
+            case when {{parameters.campaignId}} ~* '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$' then {{parameters.campaignId}}::uuid end,
+            (select case when state_json ->> 'campaignId' ~* '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$' then (state_json ->> 'campaignId')::uuid end from lead_enrichment.app_ui_state where app_handle = 'outbound-intelligence-studio' and actor_user_id = cast({{actor.id}} as text) and state_key = 'selected_campaign' order by updated_at desc limit 1),
+            (select id from lead_enrichment.campaigns where is_active = true order by updated_at desc limit 1),
+            (select id from lead_enrichment.campaigns order by updated_at desc limit 1)
+          ) as campaign_id
+        )
+        select
+          c.id,
+          c.name,
+          c.product_summary,
+          c.offer_summary,
+          c.icp_summary,
+          c.segment_summary,
+          c.framework_key,
+          c.sender_context,
+          c.channel_context,
+          c.research_status,
+          c.requested_enrichment_batch_size,
+          c.requested_scoring_batch_size,
+          c.requested_generation_batch_size,
+          c.updated_at
+        from lead_enrichment.campaigns c
+        join selected_campaign sc on sc.campaign_id = c.id
+        limit 1;
+  parameterSchema:
+    type: object
+    properties:
+      campaignId:
+        type: string
+  resultSchema:
+    type: array
+  policyRefs:
+    - policy:workspace-reader

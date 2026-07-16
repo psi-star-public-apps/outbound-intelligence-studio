@@ -1,0 +1,31 @@
+apiVersion: platform.psi/2026-03-01
+kind: component
+id: setup-campaign-workbench-table
+name: Setup Campaign Workbench Table
+spec:
+  type: Table
+  pageRef: page:setup-guide
+  layout:
+    desktop: { x: 16, y: 15, width: 24, height: 25 }
+    mobile: { x: 0, y: 94, width: 4, height: 30 }
+  properties:
+    title: Campaign setup workbench
+    dataQueryRef: query:list-campaign-setup-workbench
+    rowKeyField: id
+    rowsPerPage: 8
+    displaySearchBox: true
+    showFilterButton: true
+    showDownloadButton: true
+    allowSelection: true
+    selectionMode: single
+    columnData:
+      - { id: name, name: Campaign, key: name }
+      - { id: readiness_status, name: Readiness, key: readiness_status }
+      - { id: message_settings_count, name: Settings, key: message_settings_count }
+      - { id: missing_fields, name: Missing Basics, key: missing_fields }
+      - { id: selected_label, name: Selected, key: selected_label }
+      - { id: next_action, name: Next Action, key: next_action }
+  styles:
+    borderRadius: 12
+    contentWrap: true
+    columnHeaderWrap: wrap

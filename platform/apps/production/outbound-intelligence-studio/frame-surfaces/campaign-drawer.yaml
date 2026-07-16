@@ -1,0 +1,30 @@
+apiVersion: platform.psi/2026-03-01
+kind: frameSurface
+id: campaign-drawer
+name: Campaign Drawer
+spec:
+  type: DrawerFrame
+  global: false
+  pageRef: page:campaign-lab
+  slotName: default
+  childOrder:
+    - component:campaign-drawer-header
+    - component:campaign-drawer-body
+    - component:campaign-drawer-readiness-table
+    - component:campaign-drawer-research-table
+    - component:campaign-drawer-message-settings-table
+  hidden: true
+  showInEditor: true
+  showOverlay: true
+  overlayInteraction: true
+  hideOnEscape: true
+  loading: false
+  width: custom
+  customWidth: 56%
+  padding: normal
+  showHeader: true
+  showFooter: false
+  showHeaderBorder: true
+  showFooterBorder: true
+  showOnDesktop: true
+  showOnMobile: false

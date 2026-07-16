@@ -1,0 +1,27 @@
+apiVersion: platform.psi/2026-03-01
+kind: component
+id: audit-run-diagnostics-body
+name: Audit Run Diagnostics Body
+spec:
+  type: Table
+  pageRef: page:audit
+  parentRef: frameSurface:audit-run-diagnostics-drawer
+  slotName: default
+  layout:
+    desktop: { x: 0, y: 6, width: 40, height: 44 }
+    mobile: { x: 0, y: 6, width: 4, height: 32 }
+  properties:
+    title: Stage run log
+    dataQueryRef: query:list-stage-run-log
+    rowKeyField: id
+    rowsPerPage: 12
+    displaySearchBox: true
+    showFilterButton: true
+    columnData:
+      - { id: stage_name, name: Stage, key: stage_name }
+      - { id: status, name: Status, key: status }
+      - { id: error_text, name: Error, key: error_text }
+      - { id: created_at, name: Created, key: created_at }
+  styles:
+    borderRadius: 12
+    contentWrap: true

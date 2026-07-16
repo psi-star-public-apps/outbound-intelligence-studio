@@ -1,0 +1,29 @@
+apiVersion: platform.psi/2026-03-01
+kind: frameSurface
+id: routing-rule-drawer
+name: Routing Rule Drawer
+spec:
+  type: DrawerFrame
+  global: false
+  pageRef: page:routing-admin
+  slotName: default
+  childOrder:
+    - component:routing-rule-header
+    - component:routing-rule-summary-table
+    - component:routing-rule-conditions-drawer-table
+    - component:routing-rule-body
+  hidden: true
+  showInEditor: true
+  showOverlay: true
+  overlayInteraction: true
+  hideOnEscape: true
+  loading: false
+  width: custom
+  customWidth: 56%
+  padding: normal
+  showHeader: true
+  showFooter: false
+  showHeaderBorder: true
+  showFooterBorder: true
+  showOnDesktop: true
+  showOnMobile: false

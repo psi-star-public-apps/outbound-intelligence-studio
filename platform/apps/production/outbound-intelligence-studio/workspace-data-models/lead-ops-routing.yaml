@@ -1,0 +1,293 @@
+apiVersion: platform.psi/2026-03-01
+kind: workspace-data-model
+id: lead-ops-routing
+name: Lead Ops Routing Schema
+spec:
+  installPolicy:
+    mode: additive_only
+    target: workspace_db
+  logicalSchemas:
+    - name: lead_ops
+      tables:
+        - name: sales_teams
+          columns:
+            - { name: id, type: uuid, nullable: false, primary: true, defaultKind: gen_random_uuid }
+            - { name: name, type: text, nullable: false, unique: true }
+            - { name: description, type: text, nullable: true }
+            - { name: status, type: text, nullable: false, defaultKind: literal, defaultValue: active }
+            - { name: created_at, type: timestamp with time zone, nullable: false, defaultKind: current_timestamp }
+            - { name: updated_at, type: timestamp with time zone, nullable: false, defaultKind: current_timestamp }
+          indexes:
+            - { name: sales_teams_status_idx, columns: [status] }
+        - name: salespeople
+          columns:
+            - { name: id, type: uuid, nullable: false, primary: true, defaultKind: gen_random_uuid }
+            - { name: actor_user_id, type: text, nullable: true }
+            - { name: display_name, type: text, nullable: false }
+            - { name: email, type: text, nullable: true }
+            - { name: default_team_id, type: uuid, nullable: true }
+            - { name: status, type: text, nullable: false, defaultKind: literal, defaultValue: active }
+            - { name: daily_capacity, type: integer, nullable: false, defaultKind: literal, defaultValue: 25 }
+            - { name: weekly_capacity, type: integer, nullable: false, defaultKind: literal, defaultValue: 125 }
+            - { name: open_work_capacity, type: integer, nullable: false, defaultKind: literal, defaultValue: 100 }
+            - { name: metadata_json, type: jsonb, nullable: false, defaultKind: json_empty_object }
+            - { name: created_at, type: timestamp with time zone, nullable: false, defaultKind: current_timestamp }
+            - { name: updated_at, type: timestamp with time zone, nullable: false, defaultKind: current_timestamp }
+          foreignKeys:
+            - columns: [default_team_id]
+              referencedTable: lead_ops.sales_teams
+              referencedColumns: [id]
+              onDelete: SET NULL
+              onUpdate: CASCADE
+          indexes:
+            - { name: salespeople_actor_idx, columns: [actor_user_id] }
+            - { name: salespeople_email_idx, columns: [email] }
+            - { name: salespeople_default_team_idx, columns: [default_team_id] }
+            - { name: salespeople_status_idx, columns: [status] }
+        - name: salesperson_team_memberships
+          columns:
+            - { name: id, type: uuid, nullable: false, primary: true, defaultKind: gen_random_uuid }
+            - { name: salesperson_id, type: uuid, nullable: false }
+            - { name: team_id, type: uuid, nullable: false }
+            - { name: role, type: text, nullable: false, defaultKind: literal, defaultValue: member }
+            - { name: status, type: text, nullable: false, defaultKind: literal, defaultValue: active }
+            - { name: created_at, type: timestamp with time zone, nullable: false, defaultKind: current_timestamp }
+          foreignKeys:
+            - columns: [salesperson_id]
+              referencedTable: lead_ops.salespeople
+              referencedColumns: [id]
+              onDelete: CASCADE
+              onUpdate: CASCADE
+            - columns: [team_id]
+              referencedTable: lead_ops.sales_teams
+              referencedColumns: [id]
+              onDelete: CASCADE
+              onUpdate: CASCADE
+          indexes:
+            - { name: salesperson_memberships_person_idx, columns: [salesperson_id] }
+            - { name: salesperson_memberships_team_idx, columns: [team_id] }
+        - name: routing_rules
+          columns:
+            - { name: id, type: uuid, nullable: false, primary: true, defaultKind: gen_random_uuid }
+            - { name: name, type: text, nullable: false, unique: true }
+            - { name: priority, type: integer, nullable: false, defaultKind: literal, defaultValue: 100 }
+            - { name: status, type: text, nullable: false, defaultKind: literal, defaultValue: active }
+            - { name: rule_scope, type: text, nullable: false, defaultKind: literal, defaultValue: campaign }
+            - { name: campaign_id, type: uuid, nullable: true }
+            - { name: match_policy, type: text, nullable: false, defaultKind: literal, defaultValue: all }
+            - { name: capacity_policy, type: text, nullable: false, defaultKind: literal, defaultValue: soft }
+            - { name: fallback_queue, type: text, nullable: false, defaultKind: literal, defaultValue: manager_review }
+            - { name: round_robin_cursor, type: integer, nullable: false, defaultKind: literal, defaultValue: 0 }
+            - { name: condition_json, type: jsonb, nullable: false, defaultKind: json_empty_object }
+            - { name: metadata_json, type: jsonb, nullable: false, defaultKind: json_empty_object }
+            - { name: starts_at, type: timestamp with time zone, nullable: true }
+            - { name: ends_at, type: timestamp with time zone, nullable: true }
+            - { name: created_at, type: timestamp with time zone, nullable: false, defaultKind: current_timestamp }
+            - { name: updated_at, type: timestamp with time zone, nullable: false, defaultKind: current_timestamp }
+          indexes:
+            - { name: routing_rules_priority_idx, columns: [priority] }
+            - { name: routing_rules_campaign_idx, columns: [campaign_id] }
+            - { name: routing_rules_status_idx, columns: [status] }
+        - name: routing_rule_conditions
+          columns:
+            - { name: id, type: uuid, nullable: false, primary: true, defaultKind: gen_random_uuid }
+            - { name: routing_rule_id, type: uuid, nullable: false }
+            - { name: condition_kind, type: text, nullable: false }
+            - { name: operator, type: text, nullable: false, defaultKind: literal, defaultValue: equals }
+            - { name: value_text, type: text, nullable: true }
+            - { name: value_json, type: jsonb, nullable: false, defaultKind: json_empty_object }
+            - { name: condition_rank, type: integer, nullable: false, defaultKind: literal, defaultValue: 1 }
+            - { name: status, type: text, nullable: false, defaultKind: literal, defaultValue: active }
+            - { name: created_at, type: timestamp with time zone, nullable: false, defaultKind: current_timestamp }
+            - { name: updated_at, type: timestamp with time zone, nullable: false, defaultKind: current_timestamp }
+          foreignKeys:
+            - columns: [routing_rule_id]
+              referencedTable: lead_ops.routing_rules
+              referencedColumns: [id]
+              onDelete: CASCADE
+              onUpdate: CASCADE
+          indexes:
+            - { name: routing_conditions_rule_idx, columns: [routing_rule_id] }
+            - { name: routing_conditions_kind_idx, columns: [condition_kind] }
+            - { name: routing_conditions_status_idx, columns: [status] }
+        - name: routing_rule_owner_pools
+          columns:
+            - { name: id, type: uuid, nullable: false, primary: true, defaultKind: gen_random_uuid }
+            - { name: routing_rule_id, type: uuid, nullable: false }
+            - { name: salesperson_id, type: uuid, nullable: true }
+            - { name: team_id, type: uuid, nullable: true }
+            - { name: pool_rank, type: integer, nullable: false, defaultKind: literal, defaultValue: 1 }
+            - { name: weight, type: integer, nullable: false, defaultKind: literal, defaultValue: 1 }
+            - { name: status, type: text, nullable: false, defaultKind: literal, defaultValue: active }
+            - { name: created_at, type: timestamp with time zone, nullable: false, defaultKind: current_timestamp }
+          foreignKeys:
+            - columns: [routing_rule_id]
+              referencedTable: lead_ops.routing_rules
+              referencedColumns: [id]
+              onDelete: CASCADE
+              onUpdate: CASCADE
+            - columns: [salesperson_id]
+              referencedTable: lead_ops.salespeople
+              referencedColumns: [id]
+              onDelete: SET NULL
+              onUpdate: CASCADE
+            - columns: [team_id]
+              referencedTable: lead_ops.sales_teams
+              referencedColumns: [id]
+              onDelete: SET NULL
+              onUpdate: CASCADE
+          indexes:
+            - { name: owner_pools_rule_idx, columns: [routing_rule_id] }
+            - { name: owner_pools_salesperson_idx, columns: [salesperson_id] }
+            - { name: owner_pools_team_idx, columns: [team_id] }
+        - name: assignment_decisions
+          columns:
+            - { name: id, type: uuid, nullable: false, primary: true, defaultKind: gen_random_uuid }
+            - { name: assignment_target_type, type: text, nullable: false }
+            - { name: assignment_target_id, type: text, nullable: false }
+            - { name: campaign_id, type: uuid, nullable: true }
+            - { name: company_id, type: uuid, nullable: true }
+            - { name: lead_id, type: uuid, nullable: true }
+            - { name: outbound_draft_id, type: uuid, nullable: true }
+            - { name: salesperson_id, type: uuid, nullable: true }
+            - { name: team_id, type: uuid, nullable: true }
+            - { name: routing_rule_id, type: uuid, nullable: true }
+            - { name: assignment_status, type: text, nullable: false, defaultKind: literal, defaultValue: assigned }
+            - { name: assignment_source, type: text, nullable: false, defaultKind: literal, defaultValue: rules_engine }
+            - { name: fallback_queue, type: text, nullable: true }
+            - { name: reasoning_summary, type: text, nullable: true }
+            - { name: decision_json, type: jsonb, nullable: false, defaultKind: json_empty_object }
+            - { name: actor_user_id, type: text, nullable: true }
+            - { name: assigned_at, type: timestamp with time zone, nullable: false, defaultKind: current_timestamp }
+            - { name: expires_at, type: timestamp with time zone, nullable: true }
+            - { name: created_at, type: timestamp with time zone, nullable: false, defaultKind: current_timestamp }
+          foreignKeys:
+            - columns: [salesperson_id]
+              referencedTable: lead_ops.salespeople
+              referencedColumns: [id]
+              onDelete: SET NULL
+              onUpdate: CASCADE
+            - columns: [team_id]
+              referencedTable: lead_ops.sales_teams
+              referencedColumns: [id]
+              onDelete: SET NULL
+              onUpdate: CASCADE
+            - columns: [routing_rule_id]
+              referencedTable: lead_ops.routing_rules
+              referencedColumns: [id]
+              onDelete: SET NULL
+              onUpdate: CASCADE
+          indexes:
+            - { name: assignment_target_idx, columns: [assignment_target_type, assignment_target_id] }
+            - { name: assignment_campaign_idx, columns: [campaign_id] }
+            - { name: assignment_company_idx, columns: [company_id] }
+            - { name: assignment_lead_idx, columns: [lead_id] }
+            - { name: assignment_draft_idx, columns: [outbound_draft_id] }
+            - { name: assignment_salesperson_idx, columns: [salesperson_id] }
+            - { name: assignment_team_idx, columns: [team_id] }
+            - { name: assignment_status_idx, columns: [assignment_status] }
+            - { name: assignment_assigned_at_idx, columns: [assigned_at] }
+        - name: assignment_overrides
+          columns:
+            - { name: id, type: uuid, nullable: false, primary: true, defaultKind: gen_random_uuid }
+            - { name: assignment_target_type, type: text, nullable: false }
+            - { name: assignment_target_id, type: text, nullable: false }
+            - { name: salesperson_id, type: uuid, nullable: true }
+            - { name: team_id, type: uuid, nullable: true }
+            - { name: reason, type: text, nullable: true }
+            - { name: status, type: text, nullable: false, defaultKind: literal, defaultValue: active }
+            - { name: actor_user_id, type: text, nullable: true }
+            - { name: starts_at, type: timestamp with time zone, nullable: false, defaultKind: current_timestamp }
+            - { name: expires_at, type: timestamp with time zone, nullable: true }
+            - { name: created_at, type: timestamp with time zone, nullable: false, defaultKind: current_timestamp }
+            - { name: updated_at, type: timestamp with time zone, nullable: false, defaultKind: current_timestamp }
+          foreignKeys:
+            - columns: [salesperson_id]
+              referencedTable: lead_ops.salespeople
+              referencedColumns: [id]
+              onDelete: SET NULL
+              onUpdate: CASCADE
+            - columns: [team_id]
+              referencedTable: lead_ops.sales_teams
+              referencedColumns: [id]
+              onDelete: SET NULL
+              onUpdate: CASCADE
+          indexes:
+            - { name: assignment_overrides_target_idx, columns: [assignment_target_type, assignment_target_id] }
+            - { name: assignment_overrides_salesperson_idx, columns: [salesperson_id] }
+            - { name: assignment_overrides_team_idx, columns: [team_id] }
+            - { name: assignment_overrides_status_idx, columns: [status] }
+        - name: salesperson_capacity_snapshots
+          columns:
+            - { name: id, type: uuid, nullable: false, primary: true, defaultKind: gen_random_uuid }
+            - { name: salesperson_id, type: uuid, nullable: false }
+            - { name: open_work_count, type: integer, nullable: false, defaultKind: literal, defaultValue: 0 }
+            - { name: assigned_today_count, type: integer, nullable: false, defaultKind: literal, defaultValue: 0 }
+            - { name: assigned_week_count, type: integer, nullable: false, defaultKind: literal, defaultValue: 0 }
+            - { name: capacity_status, type: text, nullable: false, defaultKind: literal, defaultValue: available }
+            - { name: snapshot_json, type: jsonb, nullable: false, defaultKind: json_empty_object }
+            - { name: captured_at, type: timestamp with time zone, nullable: false, defaultKind: current_timestamp }
+          foreignKeys:
+            - columns: [salesperson_id]
+              referencedTable: lead_ops.salespeople
+              referencedColumns: [id]
+              onDelete: CASCADE
+              onUpdate: CASCADE
+          indexes:
+            - { name: capacity_salesperson_idx, columns: [salesperson_id] }
+            - { name: capacity_status_idx, columns: [capacity_status] }
+            - { name: capacity_captured_at_idx, columns: [captured_at] }
+        - name: saved_filter_views
+          columns:
+            - { name: id, type: uuid, nullable: false, primary: true, defaultKind: gen_random_uuid }
+            - { name: actor_user_id, type: text, nullable: true }
+            - { name: view_name, type: text, nullable: false }
+            - { name: view_scope, type: text, nullable: false, defaultKind: literal, defaultValue: private }
+            - { name: page_handle, type: text, nullable: false }
+            - { name: filter_json, type: jsonb, nullable: false, defaultKind: json_empty_object }
+            - { name: is_default, type: boolean, nullable: false, defaultKind: literal, defaultValue: false }
+            - { name: created_at, type: timestamp with time zone, nullable: false, defaultKind: current_timestamp }
+            - { name: updated_at, type: timestamp with time zone, nullable: false, defaultKind: current_timestamp }
+          indexes:
+            - { name: saved_views_actor_idx, columns: [actor_user_id] }
+            - { name: saved_views_page_idx, columns: [page_handle] }
+        - name: stage_run_log
+          columns:
+            - { name: id, type: uuid, nullable: false, primary: true, defaultKind: gen_random_uuid }
+            - { name: campaign_id, type: uuid, nullable: true }
+            - { name: stage_name, type: text, nullable: false }
+            - { name: action_key, type: text, nullable: false }
+            - { name: status, type: text, nullable: false, defaultKind: literal, defaultValue: queued }
+            - { name: actor_user_id, type: text, nullable: true }
+            - { name: flow_id, type: text, nullable: true }
+            - { name: run_ref, type: text, nullable: true }
+            - { name: started_at, type: timestamp with time zone, nullable: true }
+            - { name: completed_at, type: timestamp with time zone, nullable: true }
+            - { name: error_text, type: text, nullable: true }
+            - { name: payload_json, type: jsonb, nullable: false, defaultKind: json_empty_object }
+            - { name: created_at, type: timestamp with time zone, nullable: false, defaultKind: current_timestamp }
+          indexes:
+            - { name: stage_run_campaign_idx, columns: [campaign_id] }
+            - { name: stage_run_stage_idx, columns: [stage_name] }
+            - { name: stage_run_status_idx, columns: [status] }
+  lookupSeeds:
+    - tableRef: lead_ops.sales_teams
+      conflictColumns: [name]
+      rows:
+        - {
+            name: Unassigned Review,
+            description: Default fallback team for unmatched or conflicted work,
+            status: active,
+          }
+    - tableRef: lead_ops.routing_rules
+      conflictColumns: [name]
+      rows:
+        - {
+            name: Default fallback routing,
+            priority: 9999,
+            status: active,
+            rule_scope: global,
+            match_policy: fallback,
+            capacity_policy: soft,
+            fallback_queue: manager_review,
+          }

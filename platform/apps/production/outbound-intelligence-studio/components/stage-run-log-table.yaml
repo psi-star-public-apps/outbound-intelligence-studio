@@ -1,0 +1,29 @@
+apiVersion: platform.psi/2026-03-01
+kind: component
+id: stage-run-log-table
+name: Stage Run Log Table
+spec:
+  type: Table
+  pageRef: page:audit
+  layout:
+    desktop: { x: 0, y: 35, width: 40, height: 32 }
+    mobile: { x: 0, y: 61, width: 4, height: 30 }
+  properties:
+    title: Stage run log
+    dataQueryRef: query:list-stage-run-log
+    rowKeyField: id
+    rowsPerPage: 14
+    displaySearchBox: true
+    showFilterButton: true
+    showDownloadButton: true
+    allowSelection: true
+    columnData:
+      - { id: stage_name, name: Stage, key: stage_name }
+      - { id: action_key, name: Action, key: action_key }
+      - { id: status, name: Status, key: status }
+      - { id: flow_id, name: Flow, key: flow_id }
+      - { id: error_text, name: Error, key: error_text }
+      - { id: created_at, name: Created, key: created_at }
+  styles:
+    borderRadius: 12
+    contentWrap: true

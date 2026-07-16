@@ -1,0 +1,12 @@
+apiVersion: platform.psi/2026-03-01
+kind: component
+id: setup-guide-title
+name: Setup Guide Title
+spec:
+  type: Text
+  pageRef: page:setup-guide
+  layout:
+    desktop: { x: 0, y: 0, width: 18, height: 5 }
+    mobile: { x: 0, y: 0, width: 4, height: 6 }
+  properties:
+    text: Setup Guide\nConfigure the workspace, campaigns, routing rules, owner pools, and readiness gates before running outbound operations.

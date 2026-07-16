@@ -1,0 +1,18 @@
+apiVersion: platform.psi/2026-03-01
+kind: component
+id: command-selected-campaign-stat
+name: Command Selected Campaign Stat
+spec:
+  type: Statistics
+  pageRef: page:command-center
+  layout:
+    desktop: { x: 0, y: 6, width: 10, height: 8 }
+    mobile: { x: 0, y: 12, width: 4, height: 8 }
+  properties:
+    primaryValueLabel: Selected campaign
+    primaryValue: "{{queries.getcommandcentersummary.rows.0.campaign_name}}"
+    hideSecondary: false
+    secondaryValueLabel: Framework
+    secondaryValue: "{{queries.getcommandcentersummary.rows.0.framework_key}}"
+    secondarySignDisplay: positive
+    dataQueryRef: query:getcommandcentersummary

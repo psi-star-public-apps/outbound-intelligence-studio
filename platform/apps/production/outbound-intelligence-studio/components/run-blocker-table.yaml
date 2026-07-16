@@ -1,0 +1,25 @@
+apiVersion: platform.psi/2026-03-01
+kind: component
+id: run-blocker-table
+name: Run Blocker Table
+spec:
+  type: Table
+  pageRef: page:run-console
+  layout:
+    desktop: { x: 13, y: 37, width: 27, height: 31 }
+    mobile: { x: 0, y: 65, width: 4, height: 28 }
+  properties:
+    title: Stage blockers
+    dataQueryRef: query:list-stage-blockers
+    rowKeyField: id
+    rowsPerPage: 12
+    displaySearchBox: true
+    showFilterButton: true
+    columnData:
+      - { id: blocker_type, name: Type, key: blocker_type }
+      - { id: blocker_label, name: Blocker, key: blocker_label }
+      - { id: blocker_count, name: Count, key: blocker_count }
+      - { id: recommended_action, name: Action, key: recommended_action }
+  styles:
+    borderRadius: 12
+    contentWrap: true

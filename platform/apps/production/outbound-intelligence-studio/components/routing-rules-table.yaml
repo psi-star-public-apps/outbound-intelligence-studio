@@ -1,0 +1,32 @@
+apiVersion: platform.psi/2026-03-01
+kind: component
+id: routing-rules-table
+name: Routing Rules Table
+spec:
+  type: Table
+  pageRef: page:routing-admin
+  layout:
+    desktop: { x: 0, y: 6, width: 22, height: 28 }
+    mobile: { x: 0, y: 12, width: 4, height: 26 }
+  properties:
+    title: Routing rules
+    dataQueryRef: query:list-routing-rules
+    rowKeyField: id
+    rowsPerPage: 12
+    displaySearchBox: true
+    showFilterButton: true
+    showDownloadButton: true
+    allowSelection: true
+    selectionMode: single
+    showDetailPanel: true
+    detailMode: drawer
+    columnData:
+      - { id: name, name: Rule, key: name }
+      - { id: priority, name: Priority, key: priority }
+      - { id: status, name: Status, key: status }
+      - { id: rule_scope, name: Scope, key: rule_scope }
+      - { id: campaign_name, name: Campaign, key: campaign_name }
+      - { id: fallback_queue, name: Fallback, key: fallback_queue }
+  styles:
+    borderRadius: 12
+    contentWrap: true

@@ -1,0 +1,27 @@
+apiVersion: platform.psi/2026-03-01
+kind: component
+id: campaign-drawer-body
+name: Campaign Drawer Body
+spec:
+  type: Table
+  pageRef: page:campaign-lab
+  parentRef: frameSurface:campaign-drawer
+  slotName: default
+  layout:
+    desktop: { x: 0, y: 6, width: 40, height: 14 }
+    mobile: { x: 0, y: 6, width: 4, height: 18 }
+  properties:
+    title: Active campaign details
+    dataQueryRef: query:get-campaign-drawer-context
+    rowKeyField: id
+    rowsPerPage: 1
+    displaySearchBox: false
+    columnData:
+      - { id: name, name: Campaign, key: name }
+      - { id: product_summary, name: Product, key: product_summary }
+      - { id: icp_summary, name: ICP, key: icp_summary }
+      - { id: research_status, name: Research, key: research_status }
+      - { id: requested_generation_batch_size, name: Generation Batch, key: requested_generation_batch_size }
+  styles:
+    borderRadius: 12
+    contentWrap: true

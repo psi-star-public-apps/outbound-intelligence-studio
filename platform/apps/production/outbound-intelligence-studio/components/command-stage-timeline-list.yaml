@@ -1,0 +1,19 @@
+apiVersion: platform.psi/2026-03-01
+kind: component
+id: command-stage-timeline-list
+name: Command Stage Timeline List
+spec:
+  type: Listview
+  pageRef: page:command-center
+  layout:
+    desktop: { x: 0, y: 15, width: 13, height: 34 }
+    mobile: { x: 0, y: 89, width: 4, height: 28 }
+  properties:
+    title: Stage timeline
+    mode: list
+    rowHeight: 108
+    showBorder: true
+    enablePagination: false
+    rowsPerPage: 12
+    dataQueryRef: query:getcombinedstagetimeline
+    visibility: true

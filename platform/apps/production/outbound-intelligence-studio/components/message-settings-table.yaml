@@ -1,0 +1,26 @@
+apiVersion: platform.psi/2026-03-01
+kind: component
+id: message-settings-table
+name: Message Settings Table
+spec:
+  type: Table
+  pageRef: page:campaign-lab
+  layout:
+    desktop: { x: 0, y: 37, width: 40, height: 28 }
+    mobile: { x: 0, y: 62, width: 4, height: 24 }
+  properties:
+    title: Message settings
+    dataQueryRef: query:list-message-settings
+    rowKeyField: id
+    rowsPerPage: 8
+    displaySearchBox: true
+    showFilterButton: true
+    columnData:
+      - { id: campaign_name, name: Campaign, key: campaign_name }
+      - { id: channel, name: Channel, key: channel }
+      - { id: framework_key, name: Framework, key: framework_key }
+      - { id: settings_name, name: Settings, key: settings_name }
+      - { id: is_default, name: Default, key: is_default }
+  styles:
+    borderRadius: 12
+    contentWrap: true

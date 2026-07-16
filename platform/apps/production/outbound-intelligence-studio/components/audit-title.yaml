@@ -1,0 +1,12 @@
+apiVersion: platform.psi/2026-03-01
+kind: component
+id: audit-title
+name: Audit Title
+spec:
+  type: Text
+  pageRef: page:audit
+  layout:
+    desktop: { x: 0, y: 0, width: 40, height: 5 }
+    mobile: { x: 0, y: 0, width: 4, height: 6 }
+  properties:
+    text: Audit\nAssignment decisions, delivery history, stage runs, and outbound artifacts.

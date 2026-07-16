@@ -1,0 +1,41 @@
+apiVersion: platform.psi/2026-03-01
+kind: query
+id: list-routing-rule-owner-pools
+name: List Routing Rule Owner Pools
+spec:
+  kind: workspace_db
+  providerSource:
+    sourceKind: workspace_db
+    providerKey: workspace-db
+    providerCatalogRevisionRef: provider_catalog_revision:target:20260531
+    providerDefinitionRef: provider_definition:workspace-db:20260531
+    providerCatalogOperationRef: provider_operation:workspace-db:query-execute:provider_definition_revision:workspace-db:20260531
+    parameterSchemaRef: parameter_schema:workspace-db:query_execute
+    resultPolicyRef: result_policy:workspace-db:query_execute
+    requestPolicyRef: provider_transport_policy:workspace-db:query-execute
+  operation: sql_execution
+  options:
+    operation: sql_execution
+    sql_execution:
+      sqlQuery: |
+        select
+          rop.id,
+          rr.name as rule_name,
+          coalesce(sp.display_name, 'Team pool') as owner_label,
+          st.name as team_name,
+          rop.pool_rank,
+          rop.weight,
+          rop.status,
+          rop.created_at
+        from lead_ops.routing_rule_owner_pools rop
+        join lead_ops.routing_rules rr on rr.id = rop.routing_rule_id
+        left join lead_ops.salespeople sp on sp.id = rop.salesperson_id
+        left join lead_ops.sales_teams st on st.id = rop.team_id
+        order by rr.priority asc, rop.pool_rank asc, rop.created_at desc;
+  parameterSchema:
+    type: object
+    properties: {}
+  resultSchema:
+    type: array
+  policyRefs:
+    - policy:workspace-reader

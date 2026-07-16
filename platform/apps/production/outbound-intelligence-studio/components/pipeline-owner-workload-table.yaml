@@ -1,0 +1,27 @@
+apiVersion: platform.psi/2026-03-01
+kind: component
+id: pipeline-owner-workload-table
+name: Pipeline Owner Workload Table
+spec:
+  type: Table
+  pageRef: page:pipeline
+  layout:
+    desktop: { x: 0, y: 59, width: 40, height: 24 }
+    mobile: { x: 0, y: 55, width: 4, height: 24 }
+  properties:
+    title: Owner workload
+    dataQueryRef: query:list-owner-workload
+    rowKeyField: id
+    rowsPerPage: 12
+    displaySearchBox: true
+    showFilterButton: true
+    columnData:
+      - { id: owner_label, name: Owner, key: owner_label }
+      - { id: team_name, name: Team, key: team_name }
+      - { id: open_work_count, name: Open Work, key: open_work_count }
+      - { id: ready_to_send_count, name: Ready, key: ready_to_send_count }
+      - { id: fallback_count, name: Fallback, key: fallback_count }
+      - { id: capacity_status, name: Capacity, key: capacity_status }
+  styles:
+    borderRadius: 12
+    contentWrap: true

@@ -1,0 +1,1195 @@
+apiVersion: platform.psi/2026-03-01
+kind: workspace-data-model
+id: lead-enrichment
+name: Outbound Intelligence Lead Enrichment Schema
+spec:
+  installPolicy:
+    mode: additive_only
+    target: workspace_db
+  logicalSchemas:
+    - name: lead_enrichment
+      tables:
+        - name: campaigns
+          columns:
+            - name: id
+              type: uuid
+              nullable: false
+              primary: true
+              defaultKind: gen_random_uuid
+            - name: name
+              type: text
+              nullable: false
+            - name: product_summary
+              type: text
+              nullable: false
+            - name: offer_summary
+              type: text
+              nullable: true
+            - name: icp_summary
+              type: text
+              nullable: false
+            - name: segment_summary
+              type: text
+              nullable: true
+            - name: framework_key
+              type: text
+              nullable: false
+            - name: sender_context
+              type: text
+              nullable: true
+            - name: channel_context
+              type: text
+              nullable: true
+            - name: referral_name
+              type: text
+              nullable: true
+            - name: referral_context
+              type: text
+              nullable: true
+            - name: proof_points_json
+              type: jsonb
+              nullable: false
+              defaultKind: json_empty_object
+            - name: research_status
+              type: text
+              nullable: false
+              defaultKind: literal
+              defaultValue: not_started
+            - name: research_output_json
+              type: jsonb
+              nullable: false
+              defaultKind: json_empty_object
+            - name: research_started_at
+              type: timestamp with time zone
+              nullable: true
+            - name: last_research_run_at
+              type: timestamp with time zone
+              nullable: true
+            - name: is_active
+              type: boolean
+              nullable: false
+              defaultKind: literal
+              defaultValue: false
+            - name: requested_enrichment_batch_size
+              type: integer
+              nullable: false
+              defaultKind: literal
+              defaultValue: 10
+            - name: requested_scoring_batch_size
+              type: integer
+              nullable: false
+              defaultKind: literal
+              defaultValue: 25
+            - name: requested_generation_batch_size
+              type: integer
+              nullable: false
+              defaultKind: literal
+              defaultValue: 10
+            - name: created_at
+              type: timestamp with time zone
+              nullable: false
+              defaultKind: current_timestamp
+            - name: updated_at
+              type: timestamp with time zone
+              nullable: false
+              defaultKind: current_timestamp
+        - name: intake_submissions
+          columns:
+            - name: id
+              type: uuid
+              nullable: false
+              primary: true
+              defaultKind: gen_random_uuid
+            - name: submission_mode
+              type: text
+              nullable: false
+              defaultKind: literal
+              defaultValue: structured_form
+            - name: selection_type
+              type: text
+              nullable: false
+              defaultKind: literal
+              defaultValue: general
+            - name: company_name
+              type: text
+              nullable: true
+            - name: company_industry
+              type: text
+              nullable: true
+            - name: company_identifiers_json
+              type: jsonb
+              nullable: false
+              defaultKind: json_empty_array
+            - name: founder_name
+              type: text
+              nullable: true
+            - name: founder_identifiers_json
+              type: jsonb
+              nullable: false
+              defaultKind: json_empty_array
+            - name: person_name
+              type: text
+              nullable: true
+            - name: person_title
+              type: text
+              nullable: true
+            - name: person_identifiers_json
+              type: jsonb
+              nullable: false
+              defaultKind: json_empty_array
+            - name: lead_opportunity
+              type: text
+              nullable: true
+            - name: lead_url
+              type: text
+              nullable: true
+            - name: specific_instructions
+              type: text
+              nullable: true
+            - name: input_payload_json
+              type: jsonb
+              nullable: false
+              defaultKind: json_empty_object
+            - name: source_metadata_json
+              type: jsonb
+              nullable: false
+              defaultKind: json_empty_object
+            - name: processing_notes_json
+              type: jsonb
+              nullable: false
+              defaultKind: json_empty_object
+            - name: normalized_result_json
+              type: jsonb
+              nullable: false
+              defaultKind: json_empty_object
+            - name: processing_status
+              type: text
+              nullable: false
+              defaultKind: literal
+              defaultValue: queued
+            - name: processing_stage
+              type: text
+              nullable: false
+              defaultKind: literal
+              defaultValue: queued
+            - name: assigned_campaign_id
+              type: text
+              nullable: true
+            - name: routing_confidence
+              type: numeric
+              nullable: true
+            - name: actor_user_id
+              type: text
+              nullable: true
+            - name: queued_at
+              type: timestamp with time zone
+              nullable: false
+              defaultKind: current_timestamp
+            - name: processed_at
+              type: timestamp with time zone
+              nullable: true
+            - name: created_at
+              type: timestamp with time zone
+              nullable: false
+              defaultKind: current_timestamp
+            - name: updated_at
+              type: timestamp with time zone
+              nullable: false
+              defaultKind: current_timestamp
+        - name: companies
+          columns:
+            - name: id
+              type: uuid
+              nullable: false
+              primary: true
+              defaultKind: gen_random_uuid
+            - name: normalized_company_key
+              type: text
+              nullable: false
+            - name: company_name
+              type: text
+              nullable: false
+            - name: company_website
+              type: text
+              nullable: true
+            - name: company_industry
+              type: text
+              nullable: true
+            - name: identifiers_json
+              type: jsonb
+              nullable: false
+              defaultKind: json_empty_array
+            - name: profile_json
+              type: jsonb
+              nullable: false
+              defaultKind: json_empty_object
+            - name: merge_context_json
+              type: jsonb
+              nullable: false
+              defaultKind: json_empty_object
+            - name: status
+              type: text
+              nullable: false
+              defaultKind: literal
+              defaultValue: active
+            - name: last_opportunity_at
+              type: timestamp with time zone
+              nullable: true
+            - name: created_at
+              type: timestamp with time zone
+              nullable: false
+              defaultKind: current_timestamp
+            - name: updated_at
+              type: timestamp with time zone
+              nullable: false
+              defaultKind: current_timestamp
+        - name: people
+          columns:
+            - name: id
+              type: uuid
+              nullable: false
+              primary: true
+              defaultKind: gen_random_uuid
+            - name: company_id
+              type: uuid
+              nullable: false
+            - name: intake_submission_id
+              type: uuid
+              nullable: true
+            - name: normalized_person_key
+              type: text
+              nullable: true
+            - name: full_name
+              type: text
+              nullable: true
+            - name: first_name
+              type: text
+              nullable: true
+            - name: last_name
+              type: text
+              nullable: true
+            - name: title
+              type: text
+              nullable: true
+            - name: email
+              type: text
+              nullable: true
+            - name: phone
+              type: text
+              nullable: true
+            - name: linkedin_url
+              type: text
+              nullable: true
+            - name: identifiers_json
+              type: jsonb
+              nullable: false
+              defaultKind: json_empty_array
+            - name: profile_json
+              type: jsonb
+              nullable: false
+              defaultKind: json_empty_object
+            - name: status
+              type: text
+              nullable: false
+              defaultKind: literal
+              defaultValue: active
+            - name: created_at
+              type: timestamp with time zone
+              nullable: false
+              defaultKind: current_timestamp
+            - name: updated_at
+              type: timestamp with time zone
+              nullable: false
+              defaultKind: current_timestamp
+          foreignKeys:
+            - columns:
+                - company_id
+              referencedTable: lead_enrichment.companies
+              referencedColumns:
+                - id
+              onDelete: CASCADE
+              onUpdate: CASCADE
+            - columns:
+                - intake_submission_id
+              referencedTable: lead_enrichment.intake_submissions
+              referencedColumns:
+                - id
+              onDelete: SET NULL
+              onUpdate: CASCADE
+        - name: company_opportunities
+          columns:
+            - name: id
+              type: uuid
+              nullable: false
+              primary: true
+              defaultKind: gen_random_uuid
+            - name: company_id
+              type: uuid
+              nullable: false
+            - name: intake_submission_id
+              type: uuid
+              nullable: true
+            - name: person_ids_json
+              type: jsonb
+              nullable: false
+              defaultKind: json_empty_array
+            - name: opportunity_text
+              type: text
+              nullable: false
+            - name: source_url
+              type: text
+              nullable: true
+            - name: source_type
+              type: text
+              nullable: true
+            - name: source_title
+              type: text
+              nullable: true
+            - name: freshness_score
+              type: numeric
+              nullable: true
+            - name: opportunity_json
+              type: jsonb
+              nullable: false
+              defaultKind: json_empty_object
+            - name: status
+              type: text
+              nullable: false
+              defaultKind: literal
+              defaultValue: open
+            - name: created_at
+              type: timestamp with time zone
+              nullable: false
+              defaultKind: current_timestamp
+            - name: updated_at
+              type: timestamp with time zone
+              nullable: false
+              defaultKind: current_timestamp
+          foreignKeys:
+            - columns:
+                - company_id
+              referencedTable: lead_enrichment.companies
+              referencedColumns:
+                - id
+              onDelete: CASCADE
+              onUpdate: CASCADE
+            - columns:
+                - intake_submission_id
+              referencedTable: lead_enrichment.intake_submissions
+              referencedColumns:
+                - id
+              onDelete: SET NULL
+              onUpdate: CASCADE
+        - name: campaign_assignment_decisions
+          columns:
+            - name: id
+              type: uuid
+              nullable: false
+              primary: true
+              defaultKind: gen_random_uuid
+            - name: company_id
+              type: uuid
+              nullable: false
+            - name: opportunity_id
+              type: uuid
+              nullable: false
+            - name: campaign_id
+              type: uuid
+              nullable: true
+            - name: intake_submission_id
+              type: uuid
+              nullable: true
+            - name: confidence_score
+              type: numeric
+              nullable: true
+            - name: assignment_status
+              type: text
+              nullable: false
+              defaultKind: literal
+              defaultValue: pending_review
+            - name: person_sourcing_status
+              type: text
+              nullable: false
+              defaultKind: literal
+              defaultValue: pending
+            - name: person_sourcing_started_at
+              type: timestamp with time zone
+              nullable: true
+            - name: person_sourcing_finished_at
+              type: timestamp with time zone
+              nullable: true
+            - name: person_sourcing_error
+              type: text
+              nullable: true
+            - name: is_auto_assigned
+              type: boolean
+              nullable: false
+              defaultKind: literal
+              defaultValue: false
+            - name: confirmed_by_user_id
+              type: text
+              nullable: true
+            - name: confirmed_at
+              type: timestamp with time zone
+              nullable: true
+            - name: reasoning_summary
+              type: text
+              nullable: true
+            - name: decision_json
+              type: jsonb
+              nullable: false
+              defaultKind: json_empty_object
+            - name: created_at
+              type: timestamp with time zone
+              nullable: false
+              defaultKind: current_timestamp
+            - name: updated_at
+              type: timestamp with time zone
+              nullable: false
+              defaultKind: current_timestamp
+          foreignKeys:
+            - columns:
+                - company_id
+              referencedTable: lead_enrichment.companies
+              referencedColumns:
+                - id
+              onDelete: CASCADE
+              onUpdate: CASCADE
+            - columns:
+                - opportunity_id
+              referencedTable: lead_enrichment.company_opportunities
+              referencedColumns:
+                - id
+              onDelete: CASCADE
+              onUpdate: CASCADE
+            - columns:
+                - campaign_id
+              referencedTable: lead_enrichment.campaigns
+              referencedColumns:
+                - id
+              onDelete: SET NULL
+              onUpdate: CASCADE
+            - columns:
+                - intake_submission_id
+              referencedTable: lead_enrichment.intake_submissions
+              referencedColumns:
+                - id
+              onDelete: SET NULL
+              onUpdate: CASCADE
+        - name: campaign_message_settings
+          columns:
+            - name: id
+              type: uuid
+              nullable: false
+              primary: true
+              defaultKind: gen_random_uuid
+            - name: campaign_id
+              type: uuid
+              nullable: false
+            - name: channel
+              type: text
+              nullable: false
+            - name: framework_key
+              type: text
+              nullable: false
+            - name: settings_name
+              type: text
+              nullable: false
+            - name: generation_instructions
+              type: text
+              nullable: true
+            - name: tuning_json
+              type: jsonb
+              nullable: false
+              defaultKind: json_empty_object
+            - name: is_default
+              type: boolean
+              nullable: false
+              defaultKind: literal
+              defaultValue: false
+            - name: is_active
+              type: boolean
+              nullable: false
+              defaultKind: literal
+              defaultValue: true
+            - name: created_at
+              type: timestamp with time zone
+              nullable: false
+              defaultKind: current_timestamp
+            - name: updated_at
+              type: timestamp with time zone
+              nullable: false
+              defaultKind: current_timestamp
+          foreignKeys:
+            - columns:
+                - campaign_id
+              referencedTable: lead_enrichment.campaigns
+              referencedColumns:
+                - id
+              onDelete: CASCADE
+              onUpdate: CASCADE
+        - name: app_ui_state
+          columns:
+            - name: id
+              type: uuid
+              nullable: false
+              primary: true
+              defaultKind: gen_random_uuid
+            - name: app_handle
+              type: text
+              nullable: false
+            - name: actor_user_id
+              type: text
+              nullable: false
+            - name: state_key
+              type: text
+              nullable: false
+            - name: state_json
+              type: jsonb
+              nullable: false
+              defaultKind: json_empty_object
+            - name: created_at
+              type: timestamp with time zone
+              nullable: false
+              defaultKind: current_timestamp
+            - name: updated_at
+              type: timestamp with time zone
+              nullable: false
+              defaultKind: current_timestamp
+        - name: research_artifacts
+          columns:
+            - name: id
+              type: uuid
+              nullable: false
+              primary: true
+              defaultKind: gen_random_uuid
+            - name: campaign_id
+              type: uuid
+              nullable: false
+            - name: artifact_type
+              type: text
+              nullable: false
+            - name: title
+              type: text
+              nullable: false
+            - name: content_json
+              type: jsonb
+              nullable: false
+              defaultKind: json_empty_object
+            - name: source_urls_json
+              type: jsonb
+              nullable: false
+              defaultKind: json_empty_array
+            - name: created_at
+              type: timestamp with time zone
+              nullable: false
+              defaultKind: current_timestamp
+            - name: updated_at
+              type: timestamp with time zone
+              nullable: false
+              defaultKind: current_timestamp
+          foreignKeys:
+            - columns:
+                - campaign_id
+              referencedTable: lead_enrichment.campaigns
+              referencedColumns:
+                - id
+              onDelete: CASCADE
+              onUpdate: CASCADE
+        - name: company_profiles
+          columns:
+            - name: id
+              type: uuid
+              nullable: false
+              primary: true
+              defaultKind: gen_random_uuid
+            - name: campaign_id
+              type: uuid
+              nullable: false
+            - name: normalized_company_key
+              type: text
+              nullable: false
+            - name: company_name
+              type: text
+              nullable: true
+            - name: company_website
+              type: text
+              nullable: true
+            - name: status
+              type: text
+              nullable: false
+              defaultKind: literal
+              defaultValue: pending
+            - name: search_query
+              type: text
+              nullable: true
+            - name: source_urls_json
+              type: jsonb
+              nullable: false
+              defaultKind: json_empty_array
+            - name: search_results_json
+              type: jsonb
+              nullable: false
+              defaultKind: json_empty_array
+            - name: news_results_json
+              type: jsonb
+              nullable: false
+              defaultKind: json_empty_array
+            - name: content_results_json
+              type: jsonb
+              nullable: false
+              defaultKind: json_empty_array
+            - name: profile_json
+              type: jsonb
+              nullable: false
+              defaultKind: json_empty_object
+            - name: error_text
+              type: text
+              nullable: true
+            - name: researched_at
+              type: timestamp with time zone
+              nullable: true
+            - name: created_at
+              type: timestamp with time zone
+              nullable: false
+              defaultKind: current_timestamp
+            - name: updated_at
+              type: timestamp with time zone
+              nullable: false
+              defaultKind: current_timestamp
+          foreignKeys:
+            - columns:
+                - campaign_id
+              referencedTable: lead_enrichment.campaigns
+              referencedColumns:
+                - id
+              onDelete: CASCADE
+              onUpdate: CASCADE
+        - name: run_markers
+          columns:
+            - name: id
+              type: uuid
+              nullable: false
+              primary: true
+              defaultKind: gen_random_uuid
+            - name: campaign_id
+              type: uuid
+              nullable: false
+            - name: stage_name
+              type: text
+              nullable: false
+            - name: payload_json
+              type: jsonb
+              nullable: false
+              defaultKind: json_empty_object
+            - name: created_at
+              type: timestamp with time zone
+              nullable: false
+              defaultKind: current_timestamp
+          foreignKeys:
+            - columns:
+                - campaign_id
+              referencedTable: lead_enrichment.campaigns
+              referencedColumns:
+                - id
+              onDelete: CASCADE
+              onUpdate: CASCADE
+        - name: leads
+          columns:
+            - name: id
+              type: uuid
+              nullable: false
+              primary: true
+            - name: campaign_id
+              type: uuid
+              nullable: false
+            - name: company_id
+              type: uuid
+              nullable: true
+            - name: person_id
+              type: uuid
+              nullable: true
+            - name: opportunity_id
+              type: uuid
+              nullable: true
+            - name: intake_submission_id
+              type: uuid
+              nullable: true
+            - name: external_lead_key
+              type: text
+              nullable: true
+            - name: source_row_json
+              type: jsonb
+              nullable: false
+              defaultKind: json_empty_object
+            - name: full_name
+              type: text
+              nullable: true
+            - name: first_name
+              type: text
+              nullable: true
+            - name: last_name
+              type: text
+              nullable: true
+            - name: email
+              type: text
+              nullable: true
+            - name: phone
+              type: text
+              nullable: true
+            - name: linkedin_url
+              type: text
+              nullable: true
+            - name: company_name
+              type: text
+              nullable: true
+            - name: title
+              type: text
+              nullable: true
+            - name: company_website
+              type: text
+              nullable: true
+            - name: normalized_company_key
+              type: text
+              nullable: true
+            - name: company_profile_id
+              type: uuid
+              nullable: true
+            - name: location
+              type: text
+              nullable: true
+            - name: status
+              type: text
+              nullable: false
+              defaultKind: literal
+              defaultValue: imported
+            - name: enrichment_status
+              type: text
+              nullable: false
+              defaultKind: literal
+              defaultValue: pending
+            - name: enrichment_json
+              type: jsonb
+              nullable: false
+              defaultKind: json_empty_object
+            - name: enrichment_error
+              type: text
+              nullable: true
+            - name: enrichment_started_at
+              type: timestamp with time zone
+              nullable: true
+            - name: enriched_at
+              type: timestamp with time zone
+              nullable: true
+            - name: score_status
+              type: text
+              nullable: false
+              defaultKind: literal
+              defaultValue: pending
+            - name: score_label
+              type: text
+              nullable: true
+            - name: score_reason
+              type: text
+              nullable: true
+            - name: score_json
+              type: jsonb
+              nullable: false
+              defaultKind: json_empty_object
+            - name: contactability_status
+              type: text
+              nullable: false
+              defaultKind: literal
+              defaultValue: unreachable
+            - name: score_started_at
+              type: timestamp with time zone
+              nullable: true
+            - name: scored_at
+              type: timestamp with time zone
+              nullable: true
+            - name: generation_status
+              type: text
+              nullable: false
+              defaultKind: literal
+              defaultValue: pending
+            - name: framework_key
+              type: text
+              nullable: true
+            - name: message_subject
+              type: text
+              nullable: true
+            - name: message_body
+              type: text
+              nullable: true
+            - name: message_parts_json
+              type: jsonb
+              nullable: false
+              defaultKind: json_empty_array
+            - name: message_json
+              type: jsonb
+              nullable: false
+              defaultKind: json_empty_object
+            - name: generation_error
+              type: text
+              nullable: true
+            - name: generation_started_at
+              type: timestamp with time zone
+              nullable: true
+            - name: generated_at
+              type: timestamp with time zone
+              nullable: true
+            - name: preferred_outbound_channel
+              type: text
+              nullable: false
+              defaultKind: literal
+              defaultValue: email
+            - name: delivery_json
+              type: jsonb
+              nullable: false
+              defaultKind: json_empty_object
+            - name: created_at
+              type: timestamp with time zone
+              nullable: false
+              defaultKind: current_timestamp
+            - name: updated_at
+              type: timestamp with time zone
+              nullable: false
+              defaultKind: current_timestamp
+          foreignKeys:
+            - columns:
+                - campaign_id
+              referencedTable: lead_enrichment.campaigns
+              referencedColumns:
+                - id
+              onDelete: CASCADE
+              onUpdate: CASCADE
+            - columns:
+                - company_profile_id
+              referencedTable: lead_enrichment.company_profiles
+              referencedColumns:
+                - id
+              onDelete: SET NULL
+              onUpdate: CASCADE
+            - columns:
+                - company_id
+              referencedTable: lead_enrichment.companies
+              referencedColumns:
+                - id
+              onDelete: SET NULL
+              onUpdate: CASCADE
+            - columns:
+                - person_id
+              referencedTable: lead_enrichment.people
+              referencedColumns:
+                - id
+              onDelete: SET NULL
+              onUpdate: CASCADE
+            - columns:
+                - opportunity_id
+              referencedTable: lead_enrichment.company_opportunities
+              referencedColumns:
+                - id
+              onDelete: SET NULL
+              onUpdate: CASCADE
+            - columns:
+                - intake_submission_id
+              referencedTable: lead_enrichment.intake_submissions
+              referencedColumns:
+                - id
+              onDelete: SET NULL
+              onUpdate: CASCADE
+        - name: outbound_drafts
+          columns:
+            - name: id
+              type: uuid
+              nullable: false
+              primary: true
+              defaultKind: gen_random_uuid
+            - name: campaign_id
+              type: uuid
+              nullable: false
+            - name: lead_id
+              type: uuid
+              nullable: false
+            - name: company_profile_id
+              type: uuid
+              nullable: true
+            - name: sender_user_id
+              type: text
+              nullable: true
+            - name: channel
+              type: text
+              nullable: false
+            - name: generated_subject
+              type: text
+              nullable: true
+            - name: generated_body
+              type: text
+              nullable: true
+            - name: generated_payload_json
+              type: jsonb
+              nullable: false
+              defaultKind: json_empty_object
+            - name: final_subject
+              type: text
+              nullable: true
+            - name: final_body
+              type: text
+              nullable: true
+            - name: final_payload_json
+              type: jsonb
+              nullable: false
+              defaultKind: json_empty_object
+            - name: send_status
+              type: text
+              nullable: false
+              defaultKind: literal
+              defaultValue: not_ready
+            - name: ready_at
+              type: timestamp with time zone
+              nullable: true
+            - name: approved_at
+              type: timestamp with time zone
+              nullable: true
+            - name: sent_at
+              type: timestamp with time zone
+              nullable: true
+            - name: approval_request_id
+              type: text
+              nullable: true
+            - name: last_delivery_result_json
+              type: jsonb
+              nullable: false
+              defaultKind: json_empty_object
+            - name: last_error_text
+              type: text
+              nullable: true
+            - name: queue_rank_snapshot
+              type: numeric
+              nullable: true
+            - name: recommended_channel
+              type: text
+              nullable: true
+            - name: review_status
+              type: text
+              nullable: false
+              defaultKind: literal
+              defaultValue: pending_review
+            - name: requeue_count
+              type: integer
+              nullable: false
+              defaultKind: literal
+              defaultValue: 0
+            - name: last_requeued_at
+              type: timestamp with time zone
+              nullable: true
+            - name: created_at
+              type: timestamp with time zone
+              nullable: false
+              defaultKind: current_timestamp
+            - name: updated_at
+              type: timestamp with time zone
+              nullable: false
+              defaultKind: current_timestamp
+          foreignKeys:
+            - columns:
+                - campaign_id
+              referencedTable: lead_enrichment.campaigns
+              referencedColumns:
+                - id
+              onDelete: CASCADE
+              onUpdate: CASCADE
+            - columns:
+                - lead_id
+              referencedTable: lead_enrichment.leads
+              referencedColumns:
+                - id
+              onDelete: CASCADE
+              onUpdate: CASCADE
+            - columns:
+                - company_profile_id
+              referencedTable: lead_enrichment.company_profiles
+              referencedColumns:
+                - id
+              onDelete: SET NULL
+              onUpdate: CASCADE
+        - name: exact_contact_jobs
+          columns:
+            - name: id
+              type: uuid
+              nullable: false
+              primary: true
+              defaultKind: gen_random_uuid
+            - name: job_key
+              type: text
+              nullable: false
+              unique: true
+            - name: person_id
+              type: uuid
+              nullable: false
+            - name: lead_id
+              type: uuid
+              nullable: true
+            - name: campaign_id
+              type: uuid
+              nullable: false
+            - name: decision_id
+              type: uuid
+              nullable: false
+            - name: provider
+              type: text
+              nullable: false
+              defaultKind: literal
+              defaultValue: exa_websets
+            - name: status
+              type: text
+              nullable: false
+              defaultKind: literal
+              defaultValue: queued
+            - name: webset_id
+              type: text
+              nullable: true
+              unique: true
+            - name: email_enrichment_id
+              type: text
+              nullable: true
+            - name: phone_enrichment_id
+              type: text
+              nullable: true
+            - name: exa_webhook_id
+              type: text
+              nullable: true
+            - name: provider_event_id
+              type: text
+              nullable: true
+              unique: true
+            - name: provider_attempt_count
+              type: integer
+              nullable: false
+              defaultKind: literal
+              defaultValue: 0
+            - name: last_provider_status
+              type: text
+              nullable: true
+            - name: last_provider_error
+              type: text
+              nullable: true
+            - name: last_provider_event_at
+              type: timestamp with time zone
+              nullable: true
+            - name: next_reconcile_at
+              type: timestamp with time zone
+              nullable: true
+            - name: payload_json
+              type: jsonb
+              nullable: false
+              defaultKind: json_empty_object
+            - name: result_json
+              type: jsonb
+              nullable: false
+              defaultKind: json_empty_object
+            - name: completed_at
+              type: timestamp with time zone
+              nullable: true
+            - name: created_at
+              type: timestamp with time zone
+              nullable: false
+              defaultKind: current_timestamp
+            - name: updated_at
+              type: timestamp with time zone
+              nullable: false
+              defaultKind: current_timestamp
+          foreignKeys:
+            - columns:
+                - person_id
+              referencedTable: lead_enrichment.people
+              referencedColumns:
+                - id
+              onDelete: CASCADE
+              onUpdate: CASCADE
+            - columns:
+                - lead_id
+              referencedTable: lead_enrichment.leads
+              referencedColumns:
+                - id
+              onDelete: SET NULL
+              onUpdate: CASCADE
+            - columns:
+                - campaign_id
+              referencedTable: lead_enrichment.campaigns
+              referencedColumns:
+                - id
+              onDelete: CASCADE
+              onUpdate: CASCADE
+            - columns:
+                - decision_id
+              referencedTable: lead_enrichment.campaign_assignment_decisions
+              referencedColumns:
+                - id
+              onDelete: CASCADE
+              onUpdate: CASCADE
+        - name: exact_contact_webhook_events
+          columns:
+            - name: id
+              type: uuid
+              nullable: false
+              primary: true
+              defaultKind: gen_random_uuid
+            - name: event_id
+              type: text
+              nullable: false
+              unique: true
+            - name: event_type
+              type: text
+              nullable: false
+            - name: campaign_id
+              type: uuid
+              nullable: true
+            - name: job_id
+              type: uuid
+              nullable: true
+            - name: webset_id
+              type: text
+              nullable: true
+            - name: verification_status
+              type: text
+              nullable: false
+              defaultKind: literal
+              defaultValue: verified
+            - name: payload_json
+              type: jsonb
+              nullable: false
+              defaultKind: json_empty_object
+            - name: error_text
+              type: text
+              nullable: true
+            - name: received_at
+              type: timestamp with time zone
+              nullable: false
+              defaultKind: current_timestamp
+            - name: processed_at
+              type: timestamp with time zone
+              nullable: true
+            - name: created_at
+              type: timestamp with time zone
+              nullable: false
+              defaultKind: current_timestamp
+            - name: updated_at
+              type: timestamp with time zone
+              nullable: false
+              defaultKind: current_timestamp
+          foreignKeys:
+            - columns:
+                - campaign_id
+              referencedTable: lead_enrichment.campaigns
+              referencedColumns:
+                - id
+              onDelete: SET NULL
+              onUpdate: CASCADE
+            - columns:
+                - job_id
+              referencedTable: lead_enrichment.exact_contact_jobs
+              referencedColumns:
+                - id
+              onDelete: SET NULL
+              onUpdate: CASCADE

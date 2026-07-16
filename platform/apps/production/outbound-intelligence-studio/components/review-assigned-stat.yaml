@@ -1,0 +1,18 @@
+apiVersion: platform.psi/2026-03-01
+kind: component
+id: review-assigned-stat
+name: Review Assigned Stat
+spec:
+  type: Statistics
+  pageRef: page:review-desk
+  layout:
+    desktop: { x: 12, y: 6, width: 12, height: 8 }
+    mobile: { x: 0, y: 21, width: 4, height: 8 }
+  properties:
+    primaryValueLabel: Assigned drafts
+    primaryValue: "{{queries.getreviewdesksummary.rows.0.assigned_count}}"
+    hideSecondary: false
+    secondaryValueLabel: Fallback
+    secondaryValue: "{{queries.getreviewdesksummary.rows.0.fallback_count}}"
+    secondarySignDisplay: negative
+    dataQueryRef: query:getreviewdesksummary

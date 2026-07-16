@@ -1,0 +1,17 @@
+apiVersion: platform.psi/2026-03-01
+kind: objective
+id: outbound-intelligence-studio-objective
+name: Outbound Intelligence Studio Objective
+spec:
+  title: Outbound Intelligence Studio
+  summary: Unify lead intake, campaign intelligence, enrichment, scoring, outbound review, lifecycle operations, routing rules, and audit into one command center.
+  goals:
+    - Provide a single campaign-scoped command center for pipeline health and next actions.
+    - Show a unified lifecycle board across intake, routing, sourcing, enrichment, scoring, generation, review, send, and blockers.
+    - Provide run-console visibility for stage execution, claim/apply posture, and diagnostics.
+    - Support multi-user salesperson routing with territory/account rules, capacity, round-robin, fallback queues, and manual overrides.
+    - Own and preserve the shared `lead_enrichment` data contracts used by the split apps.
+  nonGoals:
+    - Replace existing stage flows with one monolithic automation flow.
+    - Mutate the split source apps during initial rollout.
+    - Bypass outbound readiness gates for scored and contact-ready leads.

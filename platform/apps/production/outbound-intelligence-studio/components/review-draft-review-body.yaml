@@ -1,0 +1,28 @@
+apiVersion: platform.psi/2026-03-01
+kind: component
+id: review-draft-review-body
+name: Review Draft Body
+spec:
+  type: Table
+  pageRef: page:review-desk
+  parentRef: frameSurface:review-draft-review-drawer
+  slotName: default
+  layout:
+    desktop: { x: 0, y: 6, width: 40, height: 50 }
+    mobile: { x: 0, y: 6, width: 4, height: 36 }
+  properties:
+    title: Selected draft context
+    dataQueryRef: query:get-draft-review-context
+    rowKeyField: id
+    rowsPerPage: 2
+    displaySearchBox: false
+    columnData:
+      - { id: company_name, name: Company, key: company_name }
+      - { id: full_name, name: Lead, key: full_name }
+      - { id: channel, name: Channel, key: channel }
+      - { id: generated_subject, name: Generated Subject, key: generated_subject }
+      - { id: final_subject, name: Final Subject, key: final_subject }
+      - { id: send_status, name: Send, key: send_status }
+  styles:
+    borderRadius: 12
+    contentWrap: true

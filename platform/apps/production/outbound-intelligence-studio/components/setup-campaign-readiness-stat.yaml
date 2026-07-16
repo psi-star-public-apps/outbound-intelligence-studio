@@ -1,0 +1,18 @@
+apiVersion: platform.psi/2026-03-01
+kind: component
+id: setup-campaign-readiness-stat
+name: Setup Campaign Readiness Stat
+spec:
+  type: Statistics
+  pageRef: page:setup-guide
+  layout:
+    desktop: { x: 10, y: 6, width: 10, height: 8 }
+    mobile: { x: 0, y: 24, width: 4, height: 8 }
+  properties:
+    primaryValueLabel: Campaigns ready
+    primaryValue: '{{queries.getstudiosetupsummary.rows.0.ready_campaign_count}}'
+    hideSecondary: false
+    secondaryValueLabel: Total campaigns
+    secondaryValue: '{{queries.getstudiosetupsummary.rows.0.campaign_count}}'
+    secondarySignDisplay: positive
+    dataQueryRef: query:getstudiosetupsummary

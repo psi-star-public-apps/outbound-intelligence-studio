@@ -1,0 +1,28 @@
+apiVersion: platform.psi/2026-03-01
+kind: component
+id: command-run-diagnostics-body
+name: Command Run Diagnostics Body
+spec:
+  type: Table
+  pageRef: page:command-center
+  parentRef: frameSurface:command-run-diagnostics-drawer
+  slotName: default
+  layout:
+    desktop: { x: 0, y: 6, width: 40, height: 44 }
+    mobile: { x: 0, y: 6, width: 4, height: 32 }
+  properties:
+    title: Stage run status
+    dataQueryRef: query:get-run-console-status
+    rowKeyField: id
+    rowsPerPage: 12
+    displaySearchBox: true
+    showFilterButton: true
+    columnData:
+      - { id: stage_name, name: Stage, key: stage_name }
+      - { id: status, name: Status, key: status }
+      - { id: eligible_count, name: Eligible, key: eligible_count }
+      - { id: blocker_count, name: Blockers, key: blocker_count }
+      - { id: last_activity_at, name: Last Activity, key: last_activity_at }
+  styles:
+    borderRadius: 12
+    contentWrap: true

@@ -1,0 +1,28 @@
+apiVersion: platform.psi/2026-03-01
+kind: component
+id: command-blocker-table
+name: Command Blocker Table
+spec:
+  type: Table
+  pageRef: page:command-center
+  layout:
+    desktop: { x: 0, y: 50, width: 13, height: 23 }
+    mobile: { x: 0, y: 118, width: 4, height: 24 }
+  properties:
+    title: Blockers
+    dataQueryRef: query:list-stage-blockers
+    rowKeyField: id
+    rowsPerPage: 8
+    displaySearchBox: true
+    showFilterButton: true
+    showDownloadButton: false
+    allowSelection: true
+    selectionMode: single
+    columnData:
+      - { id: blocker_type, name: Type, key: blocker_type }
+      - { id: blocker_label, name: Blocker, key: blocker_label }
+      - { id: blocker_count, name: Count, key: blocker_count }
+      - { id: owner_label, name: Owner, key: owner_label }
+  styles:
+    borderRadius: 12
+    contentWrap: true

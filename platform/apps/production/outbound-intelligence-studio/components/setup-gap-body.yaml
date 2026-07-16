@@ -1,0 +1,30 @@
+apiVersion: platform.psi/2026-03-01
+kind: component
+id: setup-gap-body
+name: Setup Gap Body
+spec:
+  type: Table
+  pageRef: page:setup-guide
+  parentRef: frameSurface:setup-gap-drawer
+  slotName: default
+  layout:
+    desktop: { x: 0, y: 6, width: 40, height: 44 }
+    mobile: { x: 0, y: 6, width: 4, height: 32 }
+  properties:
+    title: Missing setup steps and next actions
+    dataQueryRef: query:list-studio-setup-checklist
+    rowKeyField: id
+    rowsPerPage: 10
+    displaySearchBox: false
+    showFilterButton: false
+    showDownloadButton: false
+    allowSelection: false
+    columnData:
+      - { id: step_order, name: '#', key: step_order }
+      - { id: step_name, name: Step, key: step_name }
+      - { id: readiness_status, name: Status, key: readiness_status }
+      - { id: next_action, name: Next Action, key: next_action }
+  styles:
+    borderRadius: 12
+    contentWrap: true
+    columnHeaderWrap: wrap

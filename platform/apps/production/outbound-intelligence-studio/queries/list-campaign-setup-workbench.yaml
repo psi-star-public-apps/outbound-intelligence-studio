@@ -1,0 +1,83 @@
+apiVersion: platform.psi/2026-03-01
+kind: query
+id: list-campaign-setup-workbench
+name: List Campaign Setup Workbench
+spec:
+  kind: workspace_db
+  providerSource:
+    sourceKind: workspace_db
+    providerKey: workspace-db
+    providerCatalogRevisionRef: provider_catalog_revision:target:20260531
+    providerDefinitionRef: provider_definition:workspace-db:20260531
+    providerCatalogOperationRef: provider_operation:workspace-db:query-execute:provider_definition_revision:workspace-db:20260531
+    parameterSchemaRef: parameter_schema:workspace-db:query_execute
+    resultPolicyRef: result_policy:workspace-db:query_execute
+    requestPolicyRef: provider_transport_policy:workspace-db:query-execute
+  operation: sql_execution
+  options:
+    operation: sql_execution
+    sql_execution:
+      sqlQuery: |
+        with selected_campaign as (
+          select coalesce(
+            (select case when state_json ->> 'campaignId' ~* '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$' then (state_json ->> 'campaignId')::uuid end from lead_enrichment.app_ui_state where app_handle = 'outbound-intelligence-studio' and actor_user_id = cast({{actor.id}} as text) and state_key = 'selected_campaign' order by updated_at desc limit 1),
+            (select case when state_json ->> 'campaignId' ~* '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$' then (state_json ->> 'campaignId')::uuid end from lead_enrichment.app_ui_state where app_handle = 'campaign-manager-v2' and actor_user_id = cast({{actor.id}} as text) and state_key = 'selected_campaign' order by updated_at desc limit 1),
+            (select case when state_json ->> 'campaignId' ~* '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$' then (state_json ->> 'campaignId')::uuid end from lead_enrichment.app_ui_state where app_handle = 'outbound-v2' and actor_user_id = cast({{actor.id}} as text) and state_key = 'selected_campaign' order by updated_at desc limit 1),
+            (select id from lead_enrichment.campaigns where is_active = true order by updated_at desc limit 1)
+          ) as campaign_id
+        ),
+        campaign_metrics as (
+          select
+            c.id,
+            c.name,
+            c.framework_key,
+            c.is_active,
+            case when c.id = (select campaign_id from selected_campaign) then 'Selected' when c.is_active then 'Active' else 'Not selected' end as selected_label,
+            concat_ws(', ',
+              case when nullif(c.product_summary, '') is null then 'product' end,
+              case when nullif(c.icp_summary, '') is null then 'ICP' end,
+              case when nullif(c.framework_key, '') is null then 'framework' end,
+              case when nullif(c.sender_context, '') is null then 'sender' end,
+              case when nullif(c.channel_context, '') is null then 'channel' end
+            ) as missing_fields,
+            (select count(*) from lead_enrichment.campaign_message_settings cms where cms.campaign_id = c.id and cms.is_active = true) as message_settings_count,
+            (select count(*) from lead_enrichment.research_artifacts ra where ra.campaign_id = c.id) as research_artifact_count,
+            (select count(*) from lead_enrichment.leads l where l.campaign_id = c.id) as lead_count,
+            (select count(*) from lead_enrichment.outbound_drafts d where d.campaign_id = c.id) as draft_count,
+            c.updated_at
+          from lead_enrichment.campaigns c
+        )
+        select
+          id,
+          name,
+          framework_key,
+          selected_label,
+          coalesce(nullif(missing_fields, ''), 'None') as missing_fields,
+          message_settings_count,
+          research_artifact_count,
+          lead_count,
+          draft_count,
+          case
+            when coalesce(missing_fields, '') <> '' then 'Needs basics'
+            when message_settings_count = 0 then 'Needs settings'
+            when research_artifact_count = 0 then 'Ready for research'
+            else 'Ready'
+          end as readiness_status,
+          case
+            when coalesce(missing_fields, '') <> '' then 'Complete missing basics in Campaign Lab'
+            when message_settings_count = 0 then 'Add message settings'
+            when research_artifact_count = 0 then 'Run or add campaign research'
+            when lead_count = 0 then 'Run intake or sourcing'
+            when draft_count = 0 then 'Run generation after scoring'
+            else 'Open Command Center'
+          end as next_action,
+          updated_at
+        from campaign_metrics
+        order by selected_label = 'Selected' desc, is_active desc, updated_at desc;
+  parameterSchema:
+    type: object
+    properties: {}
+  resultSchema:
+    type: array
+  policyRefs:
+    - policy:workspace-reader

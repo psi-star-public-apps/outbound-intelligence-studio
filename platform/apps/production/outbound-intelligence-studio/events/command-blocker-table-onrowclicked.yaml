@@ -1,0 +1,14 @@
+apiVersion: platform.psi/2026-03-01
+kind: event
+id: command-blocker-table-onrowclicked
+name: Command Blocker Table On Row Clicked
+spec:
+  sourceRef: component:command-blocker-table
+  trigger: onRowClicked
+  actions:
+    - kind: controlComponent
+      targetRef: frameSurface:command-run-diagnostics-drawer
+      componentActionHandle: show
+      componentActionParams: {}
+  policyRefs:
+    - policy:workspace-reader

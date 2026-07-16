@@ -1,0 +1,71 @@
+apiVersion: platform.psi/2026-03-01
+kind: app
+id: outbound-intelligence-studio
+name: Outbound Intelligence Studio
+annotations:
+  agentGuidance:
+    version: 1
+    surfaces:
+      platform_authoring:
+        instructions: |-
+          This app combines intake, campaign intelligence, enrichment, scoring, outbound review/send, lifecycle visibility, run diagnostics, filtering, and salesperson routing for the shared lead enrichment pipeline.
+
+          Shared organizing state:
+          - Selected campaign is the primary organizing state.
+          - Actor-scoped filters include owner, team, territory, stage, score, channel, status, and date ranges.
+          - Selected company, lead, draft, and routing rule open detail drawers without changing global graph shape.
+
+          Page map:
+          - `page:setup-guide` guides first-run readiness, campaign setup, routing setup, and next actions.
+          - `page:command-center` summarizes the whole pipeline and next actions.
+          - `page:campaign-lab` manages campaign definition, buyer research, proof points, and message settings.
+          - `page:intake` captures and monitors intake submissions.
+          - `page:pipeline` shows the unified lifecycle board/table.
+          - `page:review-desk` reviews contacts, drafts, approvals, and send readiness.
+          - `page:run-console` exposes stage timeline, run controls, and blockers.
+          - `page:audit` audits delivery, assignments, and stage history.
+          - `page:routing-admin` manages salesperson routing rules, ownership, capacity, round-robin pools, and fallback queues.
+
+          Scope edits safely:
+          - Treat this app's `lead_enrichment` workspace data model as the shared pipeline truth.
+          - Treat `lead_ops` resources as this app's routing/filter/run-console extension model.
+          - Keep stage flows separate; do not merge the queue-drain flows into one giant flow.
+          - Prefer drawers for record detail and manual action review.
+
+          Non-goal: these instructions guide assistant interpretation only and do not replace deterministic flow instructions in `flows/*.yaml`.
+      platform_runtime:
+        instructions: |-
+          Operator goal: set up campaigns and routing first, then run one cohesive outbound intelligence workflow from intake through campaign research, sourcing, enrichment, scoring, draft generation, review/send, and audit.
+
+          Persisted truth is this app's shared `lead_enrichment` workspace data plus app-owned `lead_ops` routing, assignment, saved-view, and run-log state.
+
+          Runtime boundaries:
+          - Selected campaign and actor-scoped filters organize all views.
+          - Salesperson assignment must honor manual override, account ownership, campaign policy, territory match, capacity, round-robin, then fallback queue.
+          - Outbound generation and send remain gated by scored `A/B` leads, ready contactability, and channel data.
+          - Run Console coordinates stage actions but each stage remains independently recoverable.
+
+          Non-goal: these instructions guide assistant interpretation only and do not replace deterministic flow instructions in `flows/*.yaml`.
+spec:
+  appHandle: outbound-intelligence-studio
+  authoring:
+    flowBuilder:
+      flowLayoutById: {}
+      pageBindings:
+        page:routing-admin:
+          flowIds:
+            - outbound-intelligence-studio-salesperson-routing
+  slug: outbound-intelligence-studio
+  title: Outbound Intelligence Studio
+  type: front-end
+  homePageRef: page:setup-guide
+  defaultThemeRef: theme:base-theme
+  modeDefaults:
+    appMode: auto
+    navigationPosition: side
+  runtimeBootstrap:
+    maintenanceMode:
+      isEnabled: false
+      message: ""
+    publicAccess:
+      isEnabled: false

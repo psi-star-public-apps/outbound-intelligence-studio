@@ -1,0 +1,92 @@
+apiVersion: platform.psi/2026-03-01
+kind: query
+id: list-routing-configuration-workbench
+name: List Routing Configuration Workbench
+spec:
+  kind: workspace_db
+  providerSource:
+    sourceKind: workspace_db
+    providerKey: workspace-db
+    providerCatalogRevisionRef: provider_catalog_revision:target:20260531
+    providerDefinitionRef: provider_definition:workspace-db:20260531
+    providerCatalogOperationRef: provider_operation:workspace-db:query-execute:provider_definition_revision:workspace-db:20260531
+    parameterSchemaRef: parameter_schema:workspace-db:query_execute
+    resultPolicyRef: result_policy:workspace-db:query_execute
+    requestPolicyRef: provider_transport_policy:workspace-db:query-execute
+  operation: sql_execution
+  options:
+    operation: sql_execution
+    sql_execution:
+      sqlQuery: |
+        with rule_metrics as (
+          select
+            rr.id,
+            rr.name as rule_name,
+            rr.priority,
+            rr.status,
+            rr.rule_scope,
+            rr.capacity_policy,
+            rr.fallback_queue,
+            c.name as campaign_name,
+            (select count(*) from lead_ops.routing_rule_conditions rc where rc.routing_rule_id = rr.id and rc.status = 'active') as condition_count,
+            (select count(*) from lead_ops.routing_rule_owner_pools rop where rop.routing_rule_id = rr.id and rop.status = 'active') as owner_pool_count,
+            (select count(distinct coalesce(rop.salesperson_id, stm.salesperson_id)) from lead_ops.routing_rule_owner_pools rop left join lead_ops.salesperson_team_memberships stm on stm.team_id = rop.team_id and stm.status = 'active' where rop.routing_rule_id = rr.id and rop.status = 'active') as eligible_owner_count,
+            rr.updated_at
+          from lead_ops.routing_rules rr
+          left join lead_enrichment.campaigns c on c.id = rr.campaign_id
+        ),
+        fallback_row as (
+          select
+            'routing-summary'::text as id,
+            'Workspace routing inventory' as rule_name,
+            0 as priority,
+            case when (select count(*) from lead_ops.salespeople where status = 'active') > 0 then 'active' else 'missing-salespeople' end as status,
+            'workspace' as rule_scope,
+            'mixed' as capacity_policy,
+            'manager_review' as fallback_queue,
+            null::text as campaign_name,
+            (select count(*) from lead_ops.routing_rule_conditions where status = 'active') as condition_count,
+            (select count(*) from lead_ops.routing_rule_owner_pools where status = 'active') as owner_pool_count,
+            (select count(*) from lead_ops.salespeople where status = 'active') as eligible_owner_count,
+            now() as updated_at
+        )
+        select
+          id::text,
+          rule_name,
+          priority,
+          status,
+          rule_scope,
+          capacity_policy,
+          fallback_queue,
+          campaign_name,
+          condition_count,
+          owner_pool_count,
+          eligible_owner_count,
+          case
+            when status <> 'active' then 'Inactive'
+            when eligible_owner_count = 0 then 'Needs owners'
+            when owner_pool_count = 0 then 'Needs owner pool'
+            when condition_count = 0 and rule_scope <> 'global' then 'Needs conditions'
+            else 'Ready'
+          end as readiness_status,
+          case
+            when status <> 'active' then 'Activate rule or add salespeople'
+            when eligible_owner_count = 0 then 'Add active salespeople or team memberships'
+            when owner_pool_count = 0 then 'Attach owners or teams to the rule'
+            when condition_count = 0 and rule_scope <> 'global' then 'Add matching conditions or make rule global'
+            else 'Preview routing assignments'
+          end as next_action,
+          updated_at
+        from (
+          select id, rule_name, priority, status, rule_scope, capacity_policy, fallback_queue, campaign_name, condition_count, owner_pool_count, eligible_owner_count, updated_at from fallback_row
+          union all
+          select id::text, rule_name, priority, status, rule_scope, capacity_policy, fallback_queue, campaign_name, condition_count, owner_pool_count, eligible_owner_count, updated_at from rule_metrics
+        ) rows
+        order by priority asc, updated_at desc;
+  parameterSchema:
+    type: object
+    properties: {}
+  resultSchema:
+    type: array
+  policyRefs:
+    - policy:workspace-reader

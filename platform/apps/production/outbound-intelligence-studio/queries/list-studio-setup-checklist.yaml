@@ -1,0 +1,72 @@
+apiVersion: platform.psi/2026-03-01
+kind: query
+id: list-studio-setup-checklist
+name: List Studio Setup Checklist
+spec:
+  kind: workspace_db
+  providerSource:
+    sourceKind: workspace_db
+    providerKey: workspace-db
+    providerCatalogRevisionRef: provider_catalog_revision:target:20260531
+    providerDefinitionRef: provider_definition:workspace-db:20260531
+    providerCatalogOperationRef: provider_operation:workspace-db:query-execute:provider_definition_revision:workspace-db:20260531
+    parameterSchemaRef: parameter_schema:workspace-db:query_execute
+    resultPolicyRef: result_policy:workspace-db:query_execute
+    requestPolicyRef: provider_transport_policy:workspace-db:query-execute
+  operation: sql_execution
+  options:
+    operation: sql_execution
+    sql_execution:
+      sqlQuery: |
+        with selected_campaign as (
+          select coalesce(
+            (select case when state_json ->> 'campaignId' ~* '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$' then (state_json ->> 'campaignId')::uuid end from lead_enrichment.app_ui_state where app_handle = 'outbound-intelligence-studio' and actor_user_id = cast({{actor.id}} as text) and state_key = 'selected_campaign' order by updated_at desc limit 1),
+            (select case when state_json ->> 'campaignId' ~* '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$' then (state_json ->> 'campaignId')::uuid end from lead_enrichment.app_ui_state where app_handle = 'campaign-manager-v2' and actor_user_id = cast({{actor.id}} as text) and state_key = 'selected_campaign' order by updated_at desc limit 1),
+            (select case when state_json ->> 'campaignId' ~* '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$' then (state_json ->> 'campaignId')::uuid end from lead_enrichment.app_ui_state where app_handle = 'outbound-v2' and actor_user_id = cast({{actor.id}} as text) and state_key = 'selected_campaign' order by updated_at desc limit 1),
+            (select id from lead_enrichment.campaigns where is_active = true order by updated_at desc limit 1),
+            (select id from lead_enrichment.campaigns order by updated_at desc limit 1)
+          ) as campaign_id
+        ),
+        summary as (
+          select
+            (select count(*) from lead_enrichment.campaigns) as campaign_count,
+            (select count(*) from lead_enrichment.campaigns c join selected_campaign sc on sc.campaign_id = c.id where nullif(c.product_summary, '') is not null and nullif(c.icp_summary, '') is not null and nullif(c.framework_key, '') is not null) as campaign_basics_count,
+            (select count(*) from lead_enrichment.campaign_message_settings cms join selected_campaign sc on sc.campaign_id = cms.campaign_id where cms.is_active = true) as message_settings_count,
+            (select count(*) from lead_ops.sales_teams where status = 'active') as team_count,
+            (select count(*) from lead_ops.salespeople where status = 'active') as salesperson_count,
+            (select count(*) from lead_ops.routing_rules where status = 'active') as rule_count,
+            (select count(*) from lead_ops.routing_rules where status = 'active' and rule_scope = 'global') as global_rule_count,
+            (select count(*) from lead_ops.routing_rule_conditions where status = 'active') as condition_count,
+            (select count(*) from lead_ops.routing_rule_owner_pools where status = 'active') as owner_pool_count,
+            (select count(*) from lead_ops.assignment_decisions where assignment_status in ('assigned', 'fallback')) as assignment_count,
+            (select campaign_id from selected_campaign) as selected_campaign_id
+        ),
+        checklist as (
+          select 'campaigns' as id, 1 as step_order, 'Create campaign' as step_name, case when campaign_count > 0 then 'Ready' else 'Missing' end as readiness_status, case when campaign_count > 0 then 'Open Campaign Lab to refine campaign details' else 'Create at least one campaign in Campaign Lab' end as next_action from summary
+          union all
+          select 'campaign-basics', 2, 'Complete campaign basics', case when campaign_basics_count > 0 then 'Ready' else 'Missing' end, case when campaign_basics_count > 0 then 'Review ICP and offer fit' else 'Fill product, ICP, and framework fields' end from summary
+          union all
+          select 'message-settings', 3, 'Configure message settings', case when message_settings_count > 0 then 'Ready' else 'Missing' end, case when message_settings_count > 0 then 'Review channel defaults' else 'Add campaign message settings before generation' end from summary
+          union all
+          select 'sales-teams', 4, 'Create sales teams', case when team_count > 0 then 'Ready' else 'Missing' end, case when team_count > 0 then 'Check team membership' else 'Create at least one sales team in Routing Admin' end from summary
+          union all
+          select 'salespeople', 5, 'Add salespeople and capacity', case when salesperson_count > 0 then 'Ready' else 'Missing' end, case when salesperson_count > 0 then 'Review capacity limits' else 'Add salespeople with daily, weekly, and open-work capacity' end from summary
+          union all
+          select 'routing-rules', 6, 'Create routing rules', case when rule_count > 0 then 'Ready' else 'Missing' end, case when rule_count > 0 then 'Add conditions and owner pools' else 'Create active routing rules ordered by priority' end from summary
+          union all
+          select 'routing-conditions', 7, 'Add routing conditions', case when condition_count > 0 or global_rule_count > 0 then 'Ready' else 'Optional' end, case when condition_count > 0 then 'Validate match fields' when global_rule_count > 0 then 'Global routing rule can match without conditions' else 'Add territory, industry, score, location, or domain conditions' end from summary
+          union all
+          select 'owner-pools', 8, 'Add owner pools', case when owner_pool_count > 0 then 'Ready' else 'Missing' end, case when owner_pool_count > 0 then 'Preview route assignments' else 'Attach salespeople or teams to each rule' end from summary
+          union all
+          select 'selected-campaign', 9, 'Select active campaign', case when selected_campaign_id is not null then 'Ready' else 'Missing' end, case when selected_campaign_id is not null then 'Open Command Center' else 'Select a campaign from Campaign Lab' end from summary
+          union all
+          select 'routing-run', 10, 'Preview and run salesperson routing', case when assignment_count > 0 then 'Ready' else 'Pending' end, case when assignment_count > 0 then 'Review assignments and workloads' else 'Use Routing Admin preview, then Run Routing' end from summary
+        )
+        select * from checklist order by step_order;
+  parameterSchema:
+    type: object
+    properties: {}
+  resultSchema:
+    type: array
+  policyRefs:
+    - policy:workspace-reader

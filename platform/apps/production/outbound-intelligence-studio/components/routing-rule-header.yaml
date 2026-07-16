@@ -1,0 +1,14 @@
+apiVersion: platform.psi/2026-03-01
+kind: component
+id: routing-rule-header
+name: Routing Rule Header
+spec:
+  type: Text
+  pageRef: page:routing-admin
+  parentRef: frameSurface:routing-rule-drawer
+  slotName: default
+  layout:
+    desktop: { x: 0, y: 0, width: 40, height: 5 }
+    mobile: { x: 0, y: 0, width: 4, height: 5 }
+  properties:
+    text: Routing Rule

@@ -1,0 +1,12 @@
+apiVersion: platform.psi/2026-03-01
+kind: component
+id: intake-title
+name: Intake Title
+spec:
+  type: Text
+  pageRef: page:intake
+  layout:
+    desktop: { x: 0, y: 0, width: 40, height: 5 }
+    mobile: { x: 0, y: 0, width: 4, height: 6 }
+  properties:
+    text: Intake\nSubmission capture, normalization posture, dedupe review, and campaign routing entry points.

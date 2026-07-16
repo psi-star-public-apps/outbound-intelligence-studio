@@ -1,0 +1,18 @@
+apiVersion: platform.psi/2026-03-01
+kind: component
+id: setup-readiness-stat
+name: Setup Readiness Stat
+spec:
+  type: Statistics
+  pageRef: page:setup-guide
+  layout:
+    desktop: { x: 0, y: 6, width: 10, height: 8 }
+    mobile: { x: 0, y: 15, width: 4, height: 8 }
+  properties:
+    primaryValueLabel: Setup readiness
+    primaryValue: "{{queries.getstudiosetupsummary.rows.0.setup_readiness_label}}"
+    hideSecondary: false
+    secondaryValueLabel: Completed steps
+    secondaryValue: "{{queries.getstudiosetupsummary.rows.0.completed_step_label}}"
+    secondarySignDisplay: positive
+    dataQueryRef: query:getstudiosetupsummary

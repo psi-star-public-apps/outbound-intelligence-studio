@@ -1,0 +1,23 @@
+apiVersion: platform.psi/2026-03-01
+kind: page
+id: review-desk
+name: Review Desk
+spec:
+  handle: review-desk
+  title: Review Desk
+  route: /review-desk
+  navigation:
+    label: Review Desk
+    order: 6
+  rootComponentRefs:
+    - component:review-desk-title
+    - component:review-filter-button
+    - component:review-ready-stat
+    - component:review-assigned-stat
+    - component:review-drafts-table
+  rootFrameSurfaceRefs:
+    - frameSurface:review-draft-review-drawer
+    - frameSurface:review-lead-dossier-drawer
+    - frameSurface:review-filter-drawer
+  policyRefs:
+    - policy:workspace-reader

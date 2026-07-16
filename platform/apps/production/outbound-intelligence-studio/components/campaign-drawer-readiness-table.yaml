@@ -1,0 +1,31 @@
+apiVersion: platform.psi/2026-03-01
+kind: component
+id: campaign-drawer-readiness-table
+name: Campaign Drawer Readiness Table
+spec:
+  type: Table
+  pageRef: page:campaign-lab
+  parentRef: frameSurface:campaign-drawer
+  slotName: default
+  layout:
+    desktop: { x: 0, y: 21, width: 40, height: 13 }
+    mobile: { x: 0, y: 25, width: 4, height: 18 }
+  properties:
+    title: Campaign readiness and next action
+    dataQueryRef: query:list-campaign-setup-workbench
+    rowKeyField: id
+    rowsPerPage: 6
+    displaySearchBox: false
+    showFilterButton: false
+    showDownloadButton: false
+    allowSelection: false
+    columnData:
+      - { id: name, name: Campaign, key: name }
+      - { id: readiness_status, name: Readiness, key: readiness_status }
+      - { id: missing_fields, name: Missing, key: missing_fields }
+      - { id: message_settings_count, name: Settings, key: message_settings_count }
+      - { id: next_action, name: Next Action, key: next_action }
+  styles:
+    borderRadius: 12
+    contentWrap: true
+    columnHeaderWrap: wrap

@@ -1,0 +1,16 @@
+apiVersion: platform.psi/2026-03-01
+kind: component
+id: review-filter-button
+name: Review Filter Button
+spec:
+  type: Button
+  pageRef: page:review-desk
+  layout:
+    desktop: { x: 32, y: 0, width: 8, height: 4 }
+    mobile: { x: 0, y: 7, width: 4, height: 4 }
+  properties:
+    text: Filters
+    label: Filters
+  styles:
+    type: secondary
+    borderRadius: 12

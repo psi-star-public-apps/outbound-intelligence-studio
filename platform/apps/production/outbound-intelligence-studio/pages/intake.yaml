@@ -1,0 +1,20 @@
+apiVersion: platform.psi/2026-03-01
+kind: page
+id: intake
+name: Intake
+spec:
+  handle: intake
+  title: Intake
+  route: /intake
+  navigation:
+    label: Intake
+    order: 4
+  rootComponentRefs:
+    - component:intake-title
+    - component:intake-summary-stat
+    - component:intake-routing-review-stat
+    - component:intake-submissions-table
+  rootFrameSurfaceRefs:
+    - frameSurface:intake-lead-dossier-drawer
+  policyRefs:
+    - policy:workspace-reader

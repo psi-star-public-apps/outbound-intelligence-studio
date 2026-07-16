@@ -1,0 +1,36 @@
+apiVersion: platform.psi/2026-03-01
+kind: page
+id: setup-guide
+name: Setup Guide
+annotations:
+  agentGuidance:
+    version: 1
+    surfaces:
+      platform_authoring:
+        instructions: |-
+          Setup Guide is the first-run operator journey for Outbound Intelligence Studio.
+          It explains prerequisites, shows readiness, and links the operator to campaign and routing configuration before operational work begins.
+      platform_runtime:
+        instructions: |-
+          Use this page before Command Center when setting up a new workspace, campaign, routing model, or sales team.
+spec:
+  handle: setup-guide
+  title: Setup Guide
+  route: /setup-guide
+  navigation:
+    label: Setup Guide
+    order: 1
+  rootComponentRefs:
+    - component:setup-guide-title
+    - component:setup-guide-alert
+    - component:setup-readiness-stat
+    - component:setup-campaign-readiness-stat
+    - component:setup-routing-readiness-stat
+    - component:setup-next-action-stat
+    - component:setup-checklist-table
+    - component:setup-campaign-workbench-table
+    - component:setup-routing-workbench-table
+  rootFrameSurfaceRefs:
+    - frameSurface:setup-gap-drawer
+  policyRefs:
+    - policy:workspace-reader

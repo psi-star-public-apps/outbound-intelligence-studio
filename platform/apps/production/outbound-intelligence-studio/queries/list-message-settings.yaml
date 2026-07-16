@@ -1,0 +1,39 @@
+apiVersion: platform.psi/2026-03-01
+kind: query
+id: list-message-settings
+name: List Message Settings
+spec:
+  kind: workspace_db
+  providerSource:
+    sourceKind: workspace_db
+    providerKey: workspace-db
+    providerCatalogRevisionRef: provider_catalog_revision:target:20260531
+    providerDefinitionRef: provider_definition:workspace-db:20260531
+    providerCatalogOperationRef: provider_operation:workspace-db:query-execute:provider_definition_revision:workspace-db:20260531
+    parameterSchemaRef: parameter_schema:workspace-db:query_execute
+    resultPolicyRef: result_policy:workspace-db:query_execute
+    requestPolicyRef: provider_transport_policy:workspace-db:query-execute
+  operation: sql_execution
+  options:
+    operation: sql_execution
+    sql_execution:
+      sqlQuery: |
+        select
+          cms.id,
+          c.name as campaign_name,
+          cms.channel,
+          cms.framework_key,
+          cms.settings_name,
+          cms.is_default,
+          cms.is_active,
+          cms.updated_at
+        from lead_enrichment.campaign_message_settings cms
+        join lead_enrichment.campaigns c on c.id = cms.campaign_id
+        order by cms.is_default desc, cms.updated_at desc;
+  parameterSchema:
+    type: object
+    properties: {}
+  resultSchema:
+    type: array
+  policyRefs:
+    - policy:workspace-reader

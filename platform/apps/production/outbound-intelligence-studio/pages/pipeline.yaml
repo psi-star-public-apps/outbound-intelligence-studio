@@ -1,0 +1,21 @@
+apiVersion: platform.psi/2026-03-01
+kind: page
+id: pipeline
+name: Pipeline
+spec:
+  handle: pipeline
+  title: Pipeline
+  route: /pipeline
+  navigation:
+    label: Pipeline
+    order: 5
+  rootComponentRefs:
+    - component:pipeline-title
+    - component:pipeline-filter-button
+    - component:pipeline-lifecycle-board-table
+    - component:pipeline-owner-workload-table
+  rootFrameSurfaceRefs:
+    - frameSurface:pipeline-lead-dossier-drawer
+    - frameSurface:pipeline-filter-drawer
+  policyRefs:
+    - policy:workspace-reader

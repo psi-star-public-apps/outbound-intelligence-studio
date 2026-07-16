@@ -1,0 +1,40 @@
+apiVersion: platform.psi/2026-03-01
+kind: query
+id: list-salespeople
+name: List Salespeople
+spec:
+  kind: workspace_db
+  providerSource:
+    sourceKind: workspace_db
+    providerKey: workspace-db
+    providerCatalogRevisionRef: provider_catalog_revision:target:20260531
+    providerDefinitionRef: provider_definition:workspace-db:20260531
+    providerCatalogOperationRef: provider_operation:workspace-db:query-execute:provider_definition_revision:workspace-db:20260531
+    parameterSchemaRef: parameter_schema:workspace-db:query_execute
+    resultPolicyRef: result_policy:workspace-db:query_execute
+    requestPolicyRef: provider_transport_policy:workspace-db:query-execute
+  operation: sql_execution
+  options:
+    operation: sql_execution
+    sql_execution:
+      sqlQuery: |
+        select
+          sp.id,
+          sp.display_name,
+          sp.email,
+          st.name as team_name,
+          sp.daily_capacity,
+          sp.weekly_capacity,
+          sp.open_work_capacity,
+          sp.status,
+          sp.updated_at
+        from lead_ops.salespeople sp
+        left join lead_ops.sales_teams st on st.id = sp.default_team_id
+        order by sp.status asc, sp.display_name asc;
+  parameterSchema:
+    type: object
+    properties: {}
+  resultSchema:
+    type: array
+  policyRefs:
+    - policy:workspace-reader

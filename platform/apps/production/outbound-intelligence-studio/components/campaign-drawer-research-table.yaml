@@ -1,0 +1,30 @@
+apiVersion: platform.psi/2026-03-01
+kind: component
+id: campaign-drawer-research-table
+name: Campaign Drawer Research Table
+spec:
+  type: Table
+  pageRef: page:campaign-lab
+  parentRef: frameSurface:campaign-drawer
+  slotName: default
+  layout:
+    desktop: { x: 0, y: 35, width: 20, height: 22 }
+    mobile: { x: 0, y: 44, width: 4, height: 24 }
+  properties:
+    title: Research artifacts
+    dataQueryRef: query:list-campaign-research-artifacts
+    rowKeyField: id
+    rowsPerPage: 8
+    displaySearchBox: true
+    showFilterButton: true
+    showDownloadButton: false
+    allowSelection: false
+    columnData:
+      - { id: title, name: Title, key: title }
+      - { id: artifact_type, name: Type, key: artifact_type }
+      - { id: status, name: Status, key: status }
+      - { id: updated_at, name: Updated, key: updated_at }
+  styles:
+    borderRadius: 12
+    contentWrap: true
+    columnHeaderWrap: wrap

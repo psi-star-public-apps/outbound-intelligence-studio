@@ -1,0 +1,28 @@
+apiVersion: platform.psi/2026-03-01
+kind: component
+id: campaigns-table
+name: Campaigns Table
+spec:
+  type: Table
+  pageRef: page:campaign-lab
+  layout:
+    desktop: { x: 0, y: 6, width: 17, height: 30 }
+    mobile: { x: 0, y: 8, width: 4, height: 26 }
+  properties:
+    title: Campaigns
+    dataQueryRef: query:list-campaigns
+    rowKeyField: id
+    rowsPerPage: 10
+    displaySearchBox: true
+    showFilterButton: true
+    allowSelection: true
+    selectionMode: single
+    columnData:
+      - { id: name, name: Campaign, key: name }
+      - { id: framework_key, name: Framework, key: framework_key }
+      - { id: research_status, name: Research, key: research_status }
+      - { id: is_active, name: Active, key: is_active }
+      - { id: updated_at, name: Updated, key: updated_at }
+  styles:
+    borderRadius: 12
+    contentWrap: true

@@ -1,0 +1,34 @@
+apiVersion: platform.psi/2026-03-01
+kind: component
+id: intake-submissions-table
+name: Intake Submissions Table
+spec:
+  type: Table
+  pageRef: page:intake
+  layout:
+    desktop: { x: 0, y: 15, width: 40, height: 54 }
+    mobile: { x: 0, y: 25, width: 4, height: 44 }
+  properties:
+    title: Intake submissions
+    dataQueryRef: query:list-intake-submissions-combined
+    rowKeyField: id
+    rowsPerPage: 16
+    displaySearchBox: true
+    showFilterButton: true
+    showDownloadButton: true
+    allowSelection: true
+    selectionMode: single
+    showDetailPanel: true
+    detailMode: drawer
+    columnData:
+      - { id: company_name, name: Company, key: company_name }
+      - { id: selection_type, name: Type, key: selection_type }
+      - { id: processing_status, name: Status, key: processing_status }
+      - { id: processing_stage, name: Stage, key: processing_stage }
+      - { id: assigned_campaign_name, name: Campaign, key: assigned_campaign_name }
+      - { id: routing_confidence, name: Confidence, key: routing_confidence }
+      - { id: updated_at, name: Updated, key: updated_at }
+  styles:
+    borderRadius: 12
+    contentWrap: true
+    columnHeaderWrap: wrap

@@ -1,0 +1,52 @@
+apiVersion: platform.psi/2026-03-01
+kind: query
+id: list-stage-blockers
+name: List Stage Blockers
+spec:
+  kind: workspace_db
+  providerSource:
+    sourceKind: workspace_db
+    providerKey: workspace-db
+    providerCatalogRevisionRef: provider_catalog_revision:target:20260531
+    providerDefinitionRef: provider_definition:workspace-db:20260531
+    providerCatalogOperationRef: provider_operation:workspace-db:query-execute:provider_definition_revision:workspace-db:20260531
+    parameterSchemaRef: parameter_schema:workspace-db:query_execute
+    resultPolicyRef: result_policy:workspace-db:query_execute
+    requestPolicyRef: provider_transport_policy:workspace-db:query-execute
+  operation: sql_execution
+  options:
+    operation: sql_execution
+    sql_execution:
+      sqlQuery: |
+        with selected_campaign as (
+          select coalesce(
+            (select case when state_json ->> 'campaignId' ~* '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$' then (state_json ->> 'campaignId')::uuid end from lead_enrichment.app_ui_state where app_handle = 'outbound-intelligence-studio' and actor_user_id = cast({{actor.id}} as text) and state_key = 'selected_campaign' order by updated_at desc limit 1),
+            (select case when state_json ->> 'campaignId' ~* '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$' then (state_json ->> 'campaignId')::uuid end from lead_enrichment.app_ui_state where app_handle = 'campaign-manager-v2' and actor_user_id = cast({{actor.id}} as text) and state_key = 'selected_campaign' order by updated_at desc limit 1),
+            (select case when state_json ->> 'campaignId' ~* '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$' then (state_json ->> 'campaignId')::uuid end from lead_enrichment.app_ui_state where app_handle = 'outbound-v2' and actor_user_id = cast({{actor.id}} as text) and state_key = 'selected_campaign' order by updated_at desc limit 1),
+            (select id from lead_enrichment.campaigns where is_active = true order by updated_at desc limit 1),
+            (select id from lead_enrichment.campaigns order by updated_at desc limit 1)
+          ) as campaign_id
+        ),
+        blockers as (
+          select 'no-campaign' as id, 'campaign' as blocker_type, 'No selected campaign' as blocker_label, 1 as blocker_count, 'All users' as owner_label, 'Select or create a campaign' as recommended_action where (select campaign_id from selected_campaign) is null
+          union all
+          select 'intake-errors', 'intake', 'Errored intake submissions', count(*), 'Intake owner', 'Review intake errors' from lead_enrichment.intake_submissions where processing_status = 'errored' having count(*) > 0
+          union all
+          select 'routing-review', 'routing', 'Routing decisions need review', count(*), 'Campaign manager', 'Finalize campaign routing' from lead_enrichment.campaign_assignment_decisions cad join selected_campaign sc on sc.campaign_id = cad.campaign_id where cad.assignment_status in ('pending_review', 'review_running') having count(*) > 0
+          union all
+          select 'unassigned-work', 'sales-routing', 'Unassigned lifecycle work', count(*), 'Routing admin', 'Run salesperson routing or assign manually' from lead_enrichment.leads l join selected_campaign sc on sc.campaign_id = l.campaign_id left join lead_ops.assignment_decisions ad on ad.assignment_target_type = 'lead' and ad.assignment_target_id = l.id::text where ad.id is null having count(*) > 0
+          union all
+          select 'fallback-queue', 'sales-routing', 'Fallback queue items', count(*), 'Routing admin', 'Resolve fallback queue' from lead_ops.assignment_decisions ad join selected_campaign sc on sc.campaign_id = ad.campaign_id where ad.fallback_queue is not null or ad.assignment_status = 'fallback' having count(*) > 0
+          union all
+          select 'generation-errors', 'generation', 'Message generation errors', count(*), 'Outbound owner', 'Regenerate or inspect lead context' from lead_enrichment.leads l join selected_campaign sc on sc.campaign_id = l.campaign_id where l.generation_status = 'error' having count(*) > 0
+          union all
+          select 'delivery-errors', 'delivery', 'Delivery failures or blocks', count(*), 'Outbound owner', 'Review delivery payload and retry policy' from lead_enrichment.outbound_drafts d join selected_campaign sc on sc.campaign_id = d.campaign_id where d.send_status in ('failed', 'blocked') having count(*) > 0
+        )
+        select * from blockers order by blocker_count desc, blocker_label asc;
+  parameterSchema:
+    type: object
+    properties: {}
+  resultSchema:
+    type: array
+  policyRefs:
+    - policy:workspace-reader

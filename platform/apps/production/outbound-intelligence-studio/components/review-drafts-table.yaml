@@ -1,0 +1,35 @@
+apiVersion: platform.psi/2026-03-01
+kind: component
+id: review-drafts-table
+name: Review Drafts Table
+spec:
+  type: Table
+  pageRef: page:review-desk
+  layout:
+    desktop: { x: 0, y: 15, width: 40, height: 54 }
+    mobile: { x: 0, y: 30, width: 4, height: 42 }
+  properties:
+    title: Draft review queue
+    dataQueryRef: query:list-review-drafts
+    rowKeyField: id
+    rowsPerPage: 16
+    displaySearchBox: true
+    showFilterButton: true
+    showDownloadButton: true
+    allowSelection: true
+    selectionMode: single
+    showDetailPanel: true
+    detailMode: drawer
+    columnData:
+      - { id: company_name, name: Company, key: company_name }
+      - { id: full_name, name: Lead, key: full_name }
+      - { id: owner_label, name: Owner, key: owner_label }
+      - { id: channel, name: Channel, key: channel }
+      - { id: review_status, name: Review, key: review_status }
+      - { id: send_status, name: Send, key: send_status }
+      - { id: score_label, name: Score, key: score_label }
+      - { id: updated_at, name: Updated, key: updated_at }
+  styles:
+    borderRadius: 12
+    contentWrap: true
+    columnHeaderWrap: wrap

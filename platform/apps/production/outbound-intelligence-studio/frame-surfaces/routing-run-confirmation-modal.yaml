@@ -1,0 +1,28 @@
+apiVersion: platform.psi/2026-03-01
+kind: frameSurface
+id: routing-run-confirmation-modal
+name: Routing Run Confirmation Modal
+spec:
+  type: ModalFrame
+  global: false
+  pageRef: page:routing-admin
+  slotName: default
+  childOrder:
+    - component:routing-run-confirm-header
+    - component:routing-run-confirm-body
+    - component:routing-run-confirm-button
+  hidden: true
+  showInEditor: true
+  showOverlay: true
+  overlayInteraction: true
+  hideOnEscape: true
+  loading: false
+  width: large
+  customWidth: null
+  padding: normal
+  showHeader: true
+  showFooter: false
+  showHeaderBorder: true
+  showFooterBorder: true
+  showOnDesktop: true
+  showOnMobile: false

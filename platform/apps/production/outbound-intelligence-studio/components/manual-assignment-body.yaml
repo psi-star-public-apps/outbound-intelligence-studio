@@ -1,0 +1,19 @@
+apiVersion: platform.psi/2026-03-01
+kind: component
+id: manual-assignment-body
+name: Manual Assignment Body
+spec:
+  type: Alert
+  pageRef: page:routing-admin
+  parentRef: frameSurface:manual-assignment-modal
+  slotName: default
+  layout:
+    desktop: { x: 0, y: 6, width: 40, height: 12 }
+    mobile: { x: 0, y: 6, width: 4, height: 12 }
+  properties:
+    title: Override owner routing
+    description: Manual assignment wins before account ownership, campaign policy, territory rules, capacity, round-robin, and fallback handling.
+    actionText: Review selected fallback row before assigning.
+    variant: info
+    showIcon: true
+    visibility: true

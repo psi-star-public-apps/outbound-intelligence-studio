@@ -1,0 +1,19 @@
+apiVersion: platform.psi/2026-03-01
+kind: component
+id: run-stage-timeline-list
+name: Run Stage Timeline List
+spec:
+  type: Listview
+  pageRef: page:run-console
+  layout:
+    desktop: { x: 0, y: 6, width: 13, height: 62 }
+    mobile: { x: 0, y: 7, width: 4, height: 28 }
+  properties:
+    title: Combined stage timeline
+    mode: list
+    rowHeight: 108
+    showBorder: true
+    enablePagination: false
+    rowsPerPage: 12
+    dataQueryRef: query:getcombinedstagetimeline
+    visibility: true

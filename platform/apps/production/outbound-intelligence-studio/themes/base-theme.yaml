@@ -1,0 +1,14 @@
+apiVersion: platform.psi/2026-03-01
+kind: theme
+id: base-theme
+name: Base Theme
+spec:
+  tokens:
+    color.background: "#f5f7fb"
+    color.surface: "#ffffff"
+    color.text: "#152033"
+    color.accent: "#2563eb"
+    spacing.page: 24
+  variants:
+    default:
+      color.background: "#f5f7fb"

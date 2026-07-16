@@ -1,0 +1,39 @@
+apiVersion: platform.psi/2026-03-01
+kind: query
+id: list-routing-rule-conditions
+name: List Routing Rule Conditions
+spec:
+  kind: workspace_db
+  providerSource:
+    sourceKind: workspace_db
+    providerKey: workspace-db
+    providerCatalogRevisionRef: provider_catalog_revision:target:20260531
+    providerDefinitionRef: provider_definition:workspace-db:20260531
+    providerCatalogOperationRef: provider_operation:workspace-db:query-execute:provider_definition_revision:workspace-db:20260531
+    parameterSchemaRef: parameter_schema:workspace-db:query_execute
+    resultPolicyRef: result_policy:workspace-db:query_execute
+    requestPolicyRef: provider_transport_policy:workspace-db:query-execute
+  operation: sql_execution
+  options:
+    operation: sql_execution
+    sql_execution:
+      sqlQuery: |
+        select
+          rc.id,
+          rr.name as rule_name,
+          rc.condition_kind,
+          rc.operator,
+          rc.value_text,
+          rc.condition_rank,
+          rc.status,
+          rc.updated_at
+        from lead_ops.routing_rule_conditions rc
+        join lead_ops.routing_rules rr on rr.id = rc.routing_rule_id
+        order by rr.priority asc, rc.condition_rank asc, rc.updated_at desc;
+  parameterSchema:
+    type: object
+    properties: {}
+  resultSchema:
+    type: array
+  policyRefs:
+    - policy:workspace-reader

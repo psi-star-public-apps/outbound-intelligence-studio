@@ -1,0 +1,21 @@
+apiVersion: platform.psi/2026-03-01
+kind: page
+id: audit
+name: Audit
+spec:
+  handle: audit
+  title: Audit
+  route: /audit
+  navigation:
+    label: Audit
+    order: 8
+  rootComponentRefs:
+    - component:audit-title
+    - component:assignment-history-table
+    - component:delivery-audit-table
+    - component:stage-run-log-table
+  rootFrameSurfaceRefs:
+    - frameSurface:audit-lead-dossier-drawer
+    - frameSurface:audit-run-diagnostics-drawer
+  policyRefs:
+    - policy:workspace-reader

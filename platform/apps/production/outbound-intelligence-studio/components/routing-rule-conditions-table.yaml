@@ -1,0 +1,29 @@
+apiVersion: platform.psi/2026-03-01
+kind: component
+id: routing-rule-conditions-table
+name: Routing Rule Conditions Table
+spec:
+  type: Table
+  pageRef: page:routing-admin
+  layout:
+    desktop: { x: 0, y: 64, width: 40, height: 24 }
+    mobile: { x: 0, y: 114, width: 4, height: 24 }
+  properties:
+    title: Routing rule conditions
+    dataQueryRef: query:list-routing-rule-conditions
+    rowKeyField: id
+    rowsPerPage: 14
+    displaySearchBox: true
+    showFilterButton: true
+    showDownloadButton: true
+    columnData:
+      - { id: rule_name, name: Rule, key: rule_name }
+      - { id: condition_kind, name: Kind, key: condition_kind }
+      - { id: operator, name: Operator, key: operator }
+      - { id: value_text, name: Value, key: value_text }
+      - { id: condition_rank, name: Rank, key: condition_rank }
+      - { id: status, name: Status, key: status }
+  styles:
+    borderRadius: 12
+    contentWrap: true
+    columnHeaderWrap: wrap

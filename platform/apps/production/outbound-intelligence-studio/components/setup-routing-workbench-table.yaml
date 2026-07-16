@@ -1,0 +1,32 @@
+apiVersion: platform.psi/2026-03-01
+kind: component
+id: setup-routing-workbench-table
+name: Setup Routing Workbench Table
+spec:
+  type: Table
+  pageRef: page:setup-guide
+  layout:
+    desktop: { x: 16, y: 41, width: 24, height: 26 }
+    mobile: { x: 0, y: 125, width: 4, height: 34 }
+  properties:
+    title: Routing configuration workbench
+    dataQueryRef: query:list-routing-configuration-workbench
+    rowKeyField: id
+    rowsPerPage: 10
+    displaySearchBox: true
+    showFilterButton: true
+    showDownloadButton: true
+    allowSelection: true
+    selectionMode: single
+    columnData:
+      - { id: rule_name, name: Rule, key: rule_name }
+      - { id: status, name: Status, key: status }
+      - { id: rule_scope, name: Scope, key: rule_scope }
+      - { id: condition_count, name: Conditions, key: condition_count }
+      - { id: owner_pool_count, name: Owners, key: owner_pool_count }
+      - { id: readiness_status, name: Readiness, key: readiness_status }
+      - { id: next_action, name: Next Action, key: next_action }
+  styles:
+    borderRadius: 12
+    contentWrap: true
+    columnHeaderWrap: wrap

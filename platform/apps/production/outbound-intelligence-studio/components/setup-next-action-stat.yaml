@@ -1,0 +1,18 @@
+apiVersion: platform.psi/2026-03-01
+kind: component
+id: setup-next-action-stat
+name: Setup Next Action Stat
+spec:
+  type: Statistics
+  pageRef: page:setup-guide
+  layout:
+    desktop: { x: 30, y: 6, width: 10, height: 8 }
+    mobile: { x: 0, y: 42, width: 4, height: 8 }
+  properties:
+    primaryValueLabel: Next action
+    primaryValue: '{{queries.getstudiosetupsummary.rows.0.next_action_label}}'
+    hideSecondary: false
+    secondaryValueLabel: Blocking gaps
+    secondaryValue: '{{queries.getstudiosetupsummary.rows.0.blocking_gap_count}}'
+    secondarySignDisplay: negative
+    dataQueryRef: query:getstudiosetupsummary

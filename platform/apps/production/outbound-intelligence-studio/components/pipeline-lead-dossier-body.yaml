@@ -1,0 +1,27 @@
+apiVersion: platform.psi/2026-03-01
+kind: component
+id: pipeline-lead-dossier-body
+name: Pipeline Lead Dossier Body
+spec:
+  type: Table
+  pageRef: page:pipeline
+  parentRef: frameSurface:pipeline-lead-dossier-drawer
+  slotName: default
+  layout:
+    desktop: { x: 0, y: 6, width: 40, height: 44 }
+    mobile: { x: 0, y: 6, width: 4, height: 32 }
+  properties:
+    title: Selected lifecycle context
+    dataQueryRef: query:get-lead-dossier
+    rowKeyField: id
+    rowsPerPage: 8
+    displaySearchBox: false
+    columnData:
+      - { id: company_name, name: Company, key: company_name }
+      - { id: full_name, name: Lead, key: full_name }
+      - { id: lifecycle_stage, name: Stage, key: lifecycle_stage }
+      - { id: owner_label, name: Owner, key: owner_label }
+      - { id: next_action, name: Next Action, key: next_action }
+  styles:
+    borderRadius: 12
+    contentWrap: true

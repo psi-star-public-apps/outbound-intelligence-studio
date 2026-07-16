@@ -1,0 +1,25 @@
+apiVersion: platform.psi/2026-03-01
+kind: page
+id: routing-admin
+name: Routing Admin
+spec:
+  handle: routing-admin
+  title: Routing Admin
+  route: /routing-admin
+  navigation:
+    label: Routing Admin
+    order: 9
+  rootComponentRefs:
+    - component:routing-admin-title
+    - component:run-salesperson-routing-button
+    - component:routing-rules-table
+    - component:salespeople-table
+    - component:fallback-queue-table
+    - component:salesperson-routing-preview-table
+    - component:routing-rule-conditions-table
+  rootFrameSurfaceRefs:
+    - frameSurface:routing-rule-drawer
+    - frameSurface:manual-assignment-modal
+    - frameSurface:routing-run-confirmation-modal
+  policyRefs:
+    - policy:workspace-reader

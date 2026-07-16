@@ -1,0 +1,28 @@
+apiVersion: platform.psi/2026-03-01
+kind: component
+id: setup-checklist-table
+name: Setup Checklist Table
+spec:
+  type: Table
+  pageRef: page:setup-guide
+  layout:
+    desktop: { x: 0, y: 15, width: 16, height: 52 }
+    mobile: { x: 0, y: 51, width: 4, height: 42 }
+  properties:
+    title: End-to-end setup checklist
+    dataQueryRef: query:list-studio-setup-checklist
+    rowKeyField: id
+    rowsPerPage: 10
+    displaySearchBox: true
+    showFilterButton: true
+    showDownloadButton: true
+    allowSelection: true
+    columnData:
+      - { id: step_order, name: "#", key: step_order }
+      - { id: step_name, name: Step, key: step_name }
+      - { id: readiness_status, name: Status, key: readiness_status }
+      - { id: next_action, name: Next Action, key: next_action }
+  styles:
+    borderRadius: 12
+    contentWrap: true
+    columnHeaderWrap: wrap

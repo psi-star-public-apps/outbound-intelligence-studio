@@ -1,0 +1,14 @@
+apiVersion: platform.psi/2026-03-01
+kind: event
+id: command-lifecycle-board-onrowclicked
+name: Command Lifecycle Board On Row Clicked
+spec:
+  sourceRef: component:command-lifecycle-board-table
+  trigger: onRowClicked
+  actions:
+    - kind: controlComponent
+      targetRef: frameSurface:command-lead-dossier-drawer
+      componentActionHandle: show
+      componentActionParams: {}
+  policyRefs:
+    - policy:workspace-reader

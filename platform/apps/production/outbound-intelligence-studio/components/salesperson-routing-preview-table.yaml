@@ -1,0 +1,30 @@
+apiVersion: platform.psi/2026-03-01
+kind: component
+id: salesperson-routing-preview-table
+name: Salesperson Routing Preview Table
+spec:
+  type: Table
+  pageRef: page:routing-admin
+  layout:
+    desktop: { x: 20, y: 35, width: 20, height: 28 }
+    mobile: { x: 0, y: 89, width: 4, height: 24 }
+  properties:
+    title: Routing preview
+    dataQueryRef: query:list-salesperson-routing-preview
+    rowKeyField: id
+    rowsPerPage: 14
+    displaySearchBox: true
+    showFilterButton: true
+    showDownloadButton: true
+    columnData:
+      - { id: company_name, name: Company, key: company_name }
+      - { id: owner_label, name: Owner, key: owner_label }
+      - { id: team_name, name: Team, key: team_name }
+      - { id: assignment_source, name: Source, key: assignment_source }
+      - { id: assignment_status, name: Status, key: assignment_status }
+      - { id: fallback_queue, name: Fallback, key: fallback_queue }
+      - { id: reasoning_summary, name: Reason, key: reasoning_summary }
+  styles:
+    borderRadius: 12
+    contentWrap: true
+    columnHeaderWrap: wrap

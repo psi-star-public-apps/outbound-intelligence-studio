@@ -1,0 +1,25 @@
+apiVersion: platform.psi/2026-03-01
+kind: component
+id: review-filter-body
+name: Review Filter Body
+spec:
+  type: Table
+  pageRef: page:review-desk
+  parentRef: frameSurface:review-filter-drawer
+  slotName: default
+  layout:
+    desktop: { x: 0, y: 6, width: 40, height: 44 }
+    mobile: { x: 0, y: 6, width: 4, height: 32 }
+  properties:
+    title: Saved review views
+    dataQueryRef: query:list-saved-filter-views
+    rowKeyField: id
+    rowsPerPage: 12
+    displaySearchBox: true
+    showFilterButton: true
+    columnData:
+      - { id: view_name, name: View, key: view_name }
+      - { id: view_scope, name: Scope, key: view_scope }
+      - { id: updated_at, name: Updated, key: updated_at }
+  styles:
+    borderRadius: 12

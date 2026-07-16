@@ -1,0 +1,30 @@
+apiVersion: platform.psi/2026-03-01
+kind: component
+id: command-lead-dossier-body
+name: Command Lead Dossier Body
+spec:
+  type: Table
+  pageRef: page:command-center
+  parentRef: frameSurface:command-lead-dossier-drawer
+  slotName: default
+  layout:
+    desktop: { x: 0, y: 6, width: 40, height: 54 }
+    mobile: { x: 0, y: 6, width: 4, height: 40 }
+  properties:
+    title: Selected lifecycle context
+    dataQueryRef: query:get-lead-dossier
+    rowKeyField: id
+    rowsPerPage: 8
+    displaySearchBox: false
+    showFilterButton: false
+    showDownloadButton: false
+    columnData:
+      - { id: company_name, name: Company, key: company_name }
+      - { id: full_name, name: Lead, key: full_name }
+      - { id: opportunity_text, name: Opportunity, key: opportunity_text }
+      - { id: score_label, name: Score, key: score_label }
+      - { id: score_reason, name: Reason, key: score_reason }
+      - { id: draft_status, name: Draft, key: draft_status }
+  styles:
+    borderRadius: 12
+    contentWrap: true

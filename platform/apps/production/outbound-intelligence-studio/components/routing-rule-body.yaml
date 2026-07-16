@@ -1,0 +1,29 @@
+apiVersion: platform.psi/2026-03-01
+kind: component
+id: routing-rule-body
+name: Routing Rule Body
+spec:
+  type: Table
+  pageRef: page:routing-admin
+  parentRef: frameSurface:routing-rule-drawer
+  slotName: default
+  layout:
+    desktop: { x: 20, y: 34, width: 20, height: 26 }
+    mobile: { x: 0, y: 64, width: 4, height: 28 }
+  properties:
+    title: Owner pools
+    dataQueryRef: query:list-routing-rule-owner-pools
+    rowKeyField: id
+    rowsPerPage: 12
+    displaySearchBox: true
+    showFilterButton: true
+    columnData:
+      - { id: rule_name, name: Rule, key: rule_name }
+      - { id: owner_label, name: Owner, key: owner_label }
+      - { id: team_name, name: Team, key: team_name }
+      - { id: pool_rank, name: Rank, key: pool_rank }
+      - { id: weight, name: Weight, key: weight }
+      - { id: status, name: Status, key: status }
+  styles:
+    borderRadius: 12
+    contentWrap: true

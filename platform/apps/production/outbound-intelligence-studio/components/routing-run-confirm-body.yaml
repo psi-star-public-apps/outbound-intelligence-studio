@@ -1,0 +1,32 @@
+apiVersion: platform.psi/2026-03-01
+kind: component
+id: routing-run-confirm-body
+name: Routing Run Confirm Body
+spec:
+  type: Table
+  pageRef: page:routing-admin
+  parentRef: frameSurface:routing-run-confirmation-modal
+  slotName: default
+  layout:
+    desktop: { x: 0, y: 6, width: 40, height: 28 }
+    mobile: { x: 0, y: 6, width: 4, height: 28 }
+  properties:
+    title: Preview assignments before apply
+    dataQueryRef: query:list-salesperson-routing-preview
+    rowKeyField: id
+    rowsPerPage: 8
+    displaySearchBox: true
+    showFilterButton: true
+    showDownloadButton: false
+    allowSelection: false
+    columnData:
+      - { id: company_name, name: Company, key: company_name }
+      - { id: owner_label, name: Owner, key: owner_label }
+      - { id: assignment_source, name: Source, key: assignment_source }
+      - { id: assignment_status, name: Status, key: assignment_status }
+      - { id: fallback_queue, name: Fallback, key: fallback_queue }
+      - { id: reasoning_summary, name: Reason, key: reasoning_summary }
+  styles:
+    borderRadius: 12
+    contentWrap: true
+    columnHeaderWrap: wrap

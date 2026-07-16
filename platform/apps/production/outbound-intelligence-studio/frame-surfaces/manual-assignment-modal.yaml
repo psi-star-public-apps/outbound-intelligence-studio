@@ -1,0 +1,27 @@
+apiVersion: platform.psi/2026-03-01
+kind: frameSurface
+id: manual-assignment-modal
+name: Manual Assignment Modal
+spec:
+  type: ModalFrame
+  global: false
+  pageRef: page:routing-admin
+  slotName: default
+  childOrder:
+    - component:manual-assignment-header
+    - component:manual-assignment-body
+  hidden: true
+  showInEditor: true
+  showOverlay: true
+  overlayInteraction: true
+  hideOnEscape: true
+  loading: false
+  width: medium
+  customWidth: null
+  padding: normal
+  showHeader: true
+  showFooter: false
+  showHeaderBorder: true
+  showFooterBorder: true
+  showOnDesktop: true
+  showOnMobile: false

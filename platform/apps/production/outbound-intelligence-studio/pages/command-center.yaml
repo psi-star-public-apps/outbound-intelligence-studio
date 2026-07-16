@@ -1,0 +1,39 @@
+apiVersion: platform.psi/2026-03-01
+kind: page
+id: command-center
+name: Command Center
+annotations:
+  agentGuidance:
+    version: 1
+    surfaces:
+      platform_authoring:
+        instructions: |-
+          Command Center summarizes the full intake-to-send pipeline, selected campaign, owner/team filters, lifecycle board preview, and blockers.
+          Start with `component:command-title`, `component:command-filter-button`, command stats, `component:lifecycle-board-table`, `component:stage-timeline-list`, and `component:blocker-table`.
+          Detail interactions open page-local DrawerFrames.
+      platform_runtime:
+        instructions: |-
+          Use this page to understand current campaign health, owner/team workload, and next operational actions before running stage work.
+spec:
+  handle: command-center
+  title: Command Center
+  route: /command-center
+  navigation:
+    label: Command Center
+    order: 2
+  rootComponentRefs:
+    - component:command-title
+    - component:command-filter-button
+    - component:command-selected-campaign-stat
+    - component:command-total-accounts-stat
+    - component:command-owner-workload-stat
+    - component:command-blockers-stat
+    - component:command-lifecycle-board-table
+    - component:command-stage-timeline-list
+    - component:command-blocker-table
+  rootFrameSurfaceRefs:
+    - frameSurface:command-lead-dossier-drawer
+    - frameSurface:command-filter-drawer
+    - frameSurface:command-run-diagnostics-drawer
+  policyRefs:
+    - policy:workspace-reader

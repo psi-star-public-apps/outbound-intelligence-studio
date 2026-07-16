@@ -1,0 +1,14 @@
+apiVersion: platform.psi/2026-03-01
+kind: component
+id: run-diagnostics-header
+name: Run Diagnostics Header
+spec:
+  type: Text
+  pageRef: page:run-console
+  parentRef: frameSurface:run-diagnostics-drawer
+  slotName: default
+  layout:
+    desktop: { x: 0, y: 0, width: 40, height: 5 }
+    mobile: { x: 0, y: 0, width: 4, height: 5 }
+  properties:
+    text: Run Diagnostics

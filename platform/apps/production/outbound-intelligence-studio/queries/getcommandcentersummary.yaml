@@ -1,0 +1,135 @@
+apiVersion: platform.psi/2026-03-01
+kind: query
+id: getcommandcentersummary
+name: Get Command Center Summary
+spec:
+  kind: workspace_db
+  providerSource:
+    sourceKind: workspace_db
+    providerKey: workspace-db
+    providerCatalogRevisionRef: provider_catalog_revision:target:20260531
+    providerDefinitionRef: provider_definition:workspace-db:20260531
+    providerCatalogOperationRef: provider_operation:workspace-db:query-execute:provider_definition_revision:workspace-db:20260531
+    parameterSchemaRef: parameter_schema:workspace-db:query_execute
+    resultPolicyRef: result_policy:workspace-db:query_execute
+    requestPolicyRef: provider_transport_policy:workspace-db:query-execute
+  operation: sql_execution
+  options:
+    operation: sql_execution
+    sql_execution:
+      sqlQuery: |
+        with selected_campaign as (
+          select coalesce(
+            (
+              select case when state_json ->> 'campaignId' ~* '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$' then (state_json ->> 'campaignId')::uuid end
+              from lead_enrichment.app_ui_state
+              where app_handle = 'outbound-intelligence-studio'
+                and actor_user_id = cast({{actor.id}} as text)
+                and state_key = 'selected_campaign'
+              order by updated_at desc
+              limit 1
+            ),
+            (
+              select case when state_json ->> 'campaignId' ~* '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$' then (state_json ->> 'campaignId')::uuid end
+              from lead_enrichment.app_ui_state
+              where app_handle = 'campaign-manager-v2'
+                and actor_user_id = cast({{actor.id}} as text)
+                and state_key = 'selected_campaign'
+              order by updated_at desc
+              limit 1
+            ),
+            (
+              select case when state_json ->> 'campaignId' ~* '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$' then (state_json ->> 'campaignId')::uuid end
+              from lead_enrichment.app_ui_state
+              where app_handle = 'outbound-v2'
+                and actor_user_id = cast({{actor.id}} as text)
+                and state_key = 'selected_campaign'
+              order by updated_at desc
+              limit 1
+            ),
+            (select id from lead_enrichment.campaigns where is_active = true order by updated_at desc limit 1),
+            (select id from lead_enrichment.campaigns order by updated_at desc limit 1)
+          ) as campaign_id
+        ),
+        lead_metrics as (
+          select
+            count(*) as total_leads,
+            count(distinct coalesce(nullif(normalized_company_key, ''), company_id::text)) as account_count,
+            count(*) filter (where enrichment_status = 'completed') as enriched_count,
+            count(*) filter (where score_status = 'completed') as scored_count,
+            count(*) filter (where score_status = 'completed' and score_label in ('A', 'B')) as qualified_count,
+            count(*) filter (where generation_status = 'completed') as generated_count,
+            count(*) filter (where coalesce(generation_status, 'pending') = 'error') as generation_error_count,
+            count(*) filter (where score_status = 'completed' and score_label in ('A', 'B') and coalesce(contactability_status, 'unreachable') = 'ready') as outbound_eligible_count
+          from lead_enrichment.leads l
+          join selected_campaign sc on sc.campaign_id = l.campaign_id
+        ),
+        draft_metrics as (
+          select
+            count(*) as draft_count,
+            count(*) filter (where send_status in ('ready_for_review', 'approved')) as ready_to_send_count,
+            count(*) filter (where send_status = 'sent') as sent_count,
+            count(*) filter (where send_status in ('failed', 'blocked')) as delivery_error_count
+          from lead_enrichment.outbound_drafts d
+          join selected_campaign sc on sc.campaign_id = d.campaign_id
+        ),
+        intake_metrics as (
+          select
+            count(*) as intake_count,
+            count(*) filter (where processing_status = 'queued') as queued_count,
+            count(*) filter (where processing_status = 'errored') as intake_error_count,
+            count(*) filter (where processing_stage = 'routing_review') as routing_review_count
+          from lead_enrichment.intake_submissions s
+          left join selected_campaign sc on true
+          where sc.campaign_id is null or s.assigned_campaign_id is null or case when s.assigned_campaign_id ~* '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$' then s.assigned_campaign_id::uuid end = sc.campaign_id
+        ),
+        latest_assignment as (
+          select distinct on (assignment_target_type, assignment_target_id)
+            assignment_target_type,
+            assignment_target_id,
+            salesperson_id,
+            team_id,
+            assignment_status,
+            fallback_queue,
+            assigned_at
+          from lead_ops.assignment_decisions
+          order by assignment_target_type, assignment_target_id, assigned_at desc
+        ),
+        assignment_metrics as (
+          select
+            count(distinct salesperson_id) filter (where salesperson_id is not null) as assigned_owner_count,
+            count(*) filter (where salesperson_id is null) as unassigned_count,
+            count(*) filter (where coalesce(assignment_status, '') = 'fallback' or fallback_queue is not null) as fallback_count
+          from latest_assignment
+        )
+        select
+          coalesce(c.id::text, 'none') as id,
+          coalesce(c.name, 'No campaign selected') as campaign_name,
+          coalesce(c.framework_key, 'unknown') as framework_key,
+          coalesce(lm.total_leads, 0) + coalesce(im.intake_count, 0) as lifecycle_rows,
+          coalesce(lm.account_count, 0) as account_count,
+          coalesce(lm.enriched_count, 0) as enriched_count,
+          coalesce(lm.scored_count, 0) as scored_count,
+          coalesce(lm.qualified_count, 0) as qualified_count,
+          coalesce(lm.outbound_eligible_count, 0) as outbound_eligible_count,
+          coalesce(dm.draft_count, 0) as draft_count,
+          coalesce(dm.ready_to_send_count, 0) as ready_to_send_count,
+          coalesce(dm.sent_count, 0) as sent_count,
+          coalesce(am.assigned_owner_count, 0) as assigned_owner_count,
+          coalesce(am.unassigned_count, 0) as unassigned_count,
+          coalesce(am.fallback_count, 0) as fallback_count,
+          coalesce(im.intake_error_count, 0) + coalesce(lm.generation_error_count, 0) + coalesce(dm.delivery_error_count, 0) + coalesce(am.fallback_count, 0) as blocker_count,
+          c.updated_at
+        from selected_campaign sc
+        left join lead_enrichment.campaigns c on c.id = sc.campaign_id
+        cross join lead_metrics lm
+        cross join draft_metrics dm
+        cross join intake_metrics im
+        cross join assignment_metrics am;
+  parameterSchema:
+    type: object
+    properties: {}
+  resultSchema:
+    type: array
+  policyRefs:
+    - policy:workspace-reader

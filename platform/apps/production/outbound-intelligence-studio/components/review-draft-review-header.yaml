@@ -1,0 +1,14 @@
+apiVersion: platform.psi/2026-03-01
+kind: component
+id: review-draft-review-header
+name: Review Draft Header
+spec:
+  type: Text
+  pageRef: page:review-desk
+  parentRef: frameSurface:review-draft-review-drawer
+  slotName: default
+  layout:
+    desktop: { x: 0, y: 0, width: 40, height: 5 }
+    mobile: { x: 0, y: 0, width: 4, height: 5 }
+  properties:
+    text: Draft Review

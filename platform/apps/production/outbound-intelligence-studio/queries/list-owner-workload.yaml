@@ -1,0 +1,46 @@
+apiVersion: platform.psi/2026-03-01
+kind: query
+id: list-owner-workload
+name: List Owner Workload
+spec:
+  kind: workspace_db
+  providerSource:
+    sourceKind: workspace_db
+    providerKey: workspace-db
+    providerCatalogRevisionRef: provider_catalog_revision:target:20260531
+    providerDefinitionRef: provider_definition:workspace-db:20260531
+    providerCatalogOperationRef: provider_operation:workspace-db:query-execute:provider_definition_revision:workspace-db:20260531
+    parameterSchemaRef: parameter_schema:workspace-db:query_execute
+    resultPolicyRef: result_policy:workspace-db:query_execute
+    requestPolicyRef: provider_transport_policy:workspace-db:query-execute
+  operation: sql_execution
+  options:
+    operation: sql_execution
+    sql_execution:
+      sqlQuery: |
+        with latest_assignment as (
+          select distinct on (assignment_target_type, assignment_target_id)
+            ad.*
+          from lead_ops.assignment_decisions ad
+          order by assignment_target_type, assignment_target_id, assigned_at desc
+        )
+        select
+          coalesce(sp.id::text, 'unassigned') as id,
+          coalesce(sp.display_name, 'Unassigned') as owner_label,
+          st.name as team_name,
+          count(*) as open_work_count,
+          count(*) filter (where ad.assignment_target_type = 'draft') as ready_to_send_count,
+          count(*) filter (where ad.fallback_queue is not null or ad.assignment_status = 'fallback') as fallback_count,
+          coalesce((select scs.capacity_status from lead_ops.salesperson_capacity_snapshots scs where scs.salesperson_id = sp.id order by scs.captured_at desc limit 1), 'unknown') as capacity_status
+        from latest_assignment ad
+        left join lead_ops.salespeople sp on sp.id = ad.salesperson_id
+        left join lead_ops.sales_teams st on st.id = ad.team_id
+        group by sp.id, sp.display_name, st.name
+        order by open_work_count desc, owner_label asc;
+  parameterSchema:
+    type: object
+    properties: {}
+  resultSchema:
+    type: array
+  policyRefs:
+    - policy:workspace-reader

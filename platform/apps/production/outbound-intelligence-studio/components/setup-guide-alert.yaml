@@ -1,0 +1,17 @@
+apiVersion: platform.psi/2026-03-01
+kind: component
+id: setup-guide-alert
+name: Setup Guide Alert
+spec:
+  type: Alert
+  pageRef: page:setup-guide
+  layout:
+    desktop: { x: 18, y: 0, width: 22, height: 5 }
+    mobile: { x: 0, y: 7, width: 4, height: 7 }
+  properties:
+    title: Recommended setup order
+    description: Start with campaign basics, message settings, sales teams, salespeople, routing conditions, owner pools, routing preview, then run routing and review delivery readiness.
+    actionText: Use Campaign Lab and Routing Admin for detailed configuration.
+    variant: info
+    showIcon: true
+    visibility: true

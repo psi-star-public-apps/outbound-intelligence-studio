@@ -1,0 +1,70 @@
+apiVersion: platform.psi/2026-03-01
+kind: policy
+id: workspace-reader
+name: Workspace Reader
+spec:
+  rules:
+    - effect: allow
+      subjects:
+        - workspace:user
+      actions:
+        - read
+        - execute
+      resources:
+        - app:outbound-intelligence-studio
+        - page:audit
+        - page:campaign-lab
+        - page:command-center
+        - page:intake
+        - page:pipeline
+        - page:review-desk
+        - page:routing-admin
+        - page:run-console
+        - page:setup-guide
+        - query:apply-salesperson-routing-batch
+        - query:get-campaign-drawer-context
+        - query:get-draft-review-context
+        - query:get-lead-dossier
+        - query:get-run-console-status
+        - query:getcombinedstagetimeline
+        - query:getcommandcentersummary
+        - query:getintakesummarycombined
+        - query:getreviewdesksummary
+        - query:getstudiosetupsummary
+        - query:list-assignment-history
+        - query:list-campaign-research-artifacts
+        - query:list-campaign-setup-workbench
+        - query:list-campaigns
+        - query:list-delivery-audit
+        - query:list-fallback-queue
+        - query:list-intake-submissions-combined
+        - query:list-lifecycle-board-rows
+        - query:list-message-settings
+        - query:list-owner-workload
+        - query:list-review-drafts
+        - query:list-routing-configuration-workbench
+        - query:list-routing-rule-conditions
+        - query:list-routing-rule-owner-pools
+        - query:list-routing-rules
+        - query:list-salespeople
+        - query:list-salesperson-routing-preview
+        - query:list-saved-filter-views
+        - query:list-stage-blockers
+        - query:list-stage-run-log
+        - query:list-studio-setup-checklist
+        - event:campaigns-table-onrowclicked
+        - event:command-blocker-table-onrowclicked
+        - event:command-filter-button-onclick
+        - event:command-lifecycle-board-onrowclicked
+        - event:delivery-audit-table-onrowclicked
+        - event:fallback-queue-table-onrowclicked
+        - event:intake-submissions-table-onrowclicked
+        - event:pipeline-filter-button-onclick
+        - event:pipeline-lifecycle-board-onrowclicked
+        - event:review-drafts-table-onrowclicked
+        - event:review-filter-button-onclick
+        - event:routing-rules-table-onrowclicked
+        - event:run-console-status-table-onrowclicked
+        - event:run-salesperson-routing-button-onclick
+        - event:setup-checklist-table-onrowclicked
+        - event:stage-run-log-table-onrowclicked

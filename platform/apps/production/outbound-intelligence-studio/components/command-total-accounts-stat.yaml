@@ -1,0 +1,18 @@
+apiVersion: platform.psi/2026-03-01
+kind: component
+id: command-total-accounts-stat
+name: Command Total Accounts Stat
+spec:
+  type: Statistics
+  pageRef: page:command-center
+  layout:
+    desktop: { x: 10, y: 6, width: 10, height: 8 }
+    mobile: { x: 0, y: 21, width: 4, height: 8 }
+  properties:
+    primaryValueLabel: Lifecycle rows
+    primaryValue: "{{queries.getcommandcentersummary.rows.0.lifecycle_rows}}"
+    hideSecondary: false
+    secondaryValueLabel: Ready to send
+    secondaryValue: "{{queries.getcommandcentersummary.rows.0.ready_to_send_count}}"
+    secondarySignDisplay: positive
+    dataQueryRef: query:getcommandcentersummary

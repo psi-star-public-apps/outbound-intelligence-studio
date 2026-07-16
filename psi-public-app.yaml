@@ -1,0 +1,15 @@
+apiVersion: platform.psi/public-app/v1
+kind: PublicApp
+app:
+  path: platform/apps/production/outbound-intelligence-studio
+  handle: outbound-intelligence-studio
+  displayName: Outbound Intelligence Studio
+  summary: Own the shared lead enrichment pipeline model, routing operations, review workbench, and outbound command center.
+  icon:
+    name: apps
+requiredBindings:
+  - bindingKey: workspace_db
+    connector: workspace_db
+    environmentScope: all_enabled
+    label: Workspace DB
+    metadata: {}

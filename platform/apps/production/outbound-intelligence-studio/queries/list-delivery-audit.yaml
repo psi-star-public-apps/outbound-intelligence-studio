@@ -1,0 +1,41 @@
+apiVersion: platform.psi/2026-03-01
+kind: query
+id: list-delivery-audit
+name: List Delivery Audit
+spec:
+  kind: workspace_db
+  providerSource:
+    sourceKind: workspace_db
+    providerKey: workspace-db
+    providerCatalogRevisionRef: provider_catalog_revision:target:20260531
+    providerDefinitionRef: provider_definition:workspace-db:20260531
+    providerCatalogOperationRef: provider_operation:workspace-db:query-execute:provider_definition_revision:workspace-db:20260531
+    parameterSchemaRef: parameter_schema:workspace-db:query_execute
+    resultPolicyRef: result_policy:workspace-db:query_execute
+    requestPolicyRef: provider_transport_policy:workspace-db:query-execute
+  operation: sql_execution
+  options:
+    operation: sql_execution
+    sql_execution:
+      sqlQuery: |
+        select
+          d.id,
+          coalesce(co.company_name, l.company_name, '') as company_name,
+          l.full_name,
+          d.channel,
+          d.send_status,
+          d.sent_at,
+          d.last_error_text,
+          d.updated_at
+        from lead_enrichment.outbound_drafts d
+        join lead_enrichment.leads l on l.id = d.lead_id
+        left join lead_enrichment.companies co on co.id = l.company_id
+        order by d.updated_at desc
+        limit 250;
+  parameterSchema:
+    type: object
+    properties: {}
+  resultSchema:
+    type: array
+  policyRefs:
+    - policy:workspace-reader

@@ -1,0 +1,19 @@
+apiVersion: platform.psi/2026-03-01
+kind: component
+id: run-salesperson-routing-button
+name: Run Salesperson Routing Button
+spec:
+  type: Button
+  pageRef: page:routing-admin
+  layout:
+    desktop: { x: 30, y: 0, width: 10, height: 4 }
+    mobile: { x: 0, y: 7, width: 4, height: 4 }
+  properties:
+    text: Run Routing
+    label: Run Routing
+    visibility: true
+    disabledState: false
+    loadingState: false
+  styles:
+    type: primary
+    borderRadius: 12

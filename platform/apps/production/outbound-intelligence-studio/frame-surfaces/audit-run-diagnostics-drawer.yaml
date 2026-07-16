@@ -1,0 +1,27 @@
+apiVersion: platform.psi/2026-03-01
+kind: frameSurface
+id: audit-run-diagnostics-drawer
+name: Audit Run Diagnostics Drawer
+spec:
+  type: DrawerFrame
+  global: false
+  pageRef: page:audit
+  slotName: default
+  childOrder:
+    - component:audit-run-diagnostics-header
+    - component:audit-run-diagnostics-body
+  hidden: true
+  showInEditor: true
+  showOverlay: true
+  overlayInteraction: true
+  hideOnEscape: true
+  loading: false
+  width: medium
+  customWidth: null
+  padding: normal
+  showHeader: true
+  showFooter: false
+  showHeaderBorder: true
+  showFooterBorder: true
+  showOnDesktop: true
+  showOnMobile: false

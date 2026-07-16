@@ -1,0 +1,37 @@
+apiVersion: platform.psi/2026-03-01
+kind: query
+id: list-campaign-research-artifacts
+name: List Campaign Research Artifacts
+spec:
+  kind: workspace_db
+  providerSource:
+    sourceKind: workspace_db
+    providerKey: workspace-db
+    providerCatalogRevisionRef: provider_catalog_revision:target:20260531
+    providerDefinitionRef: provider_definition:workspace-db:20260531
+    providerCatalogOperationRef: provider_operation:workspace-db:query-execute:provider_definition_revision:workspace-db:20260531
+    parameterSchemaRef: parameter_schema:workspace-db:query_execute
+    resultPolicyRef: result_policy:workspace-db:query_execute
+    requestPolicyRef: provider_transport_policy:workspace-db:query-execute
+  operation: sql_execution
+  options:
+    operation: sql_execution
+    sql_execution:
+      sqlQuery: |
+        select
+          ra.id,
+          ra.title,
+          ra.artifact_type,
+          c.name as campaign_name,
+          ra.updated_at
+        from lead_enrichment.research_artifacts ra
+        join lead_enrichment.campaigns c on c.id = ra.campaign_id
+        order by ra.updated_at desc
+        limit 100;
+  parameterSchema:
+    type: object
+    properties: {}
+  resultSchema:
+    type: array
+  policyRefs:
+    - policy:workspace-reader

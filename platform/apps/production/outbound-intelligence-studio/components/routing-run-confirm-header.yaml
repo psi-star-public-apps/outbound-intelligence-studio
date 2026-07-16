@@ -1,0 +1,14 @@
+apiVersion: platform.psi/2026-03-01
+kind: component
+id: routing-run-confirm-header
+name: Routing Run Confirm Header
+spec:
+  type: Text
+  pageRef: page:routing-admin
+  parentRef: frameSurface:routing-run-confirmation-modal
+  slotName: default
+  layout:
+    desktop: { x: 0, y: 0, width: 40, height: 5 }
+    mobile: { x: 0, y: 0, width: 4, height: 5 }
+  properties:
+    text: Confirm Routing Run\nReview the preview before applying salesperson assignments for the selected campaign.

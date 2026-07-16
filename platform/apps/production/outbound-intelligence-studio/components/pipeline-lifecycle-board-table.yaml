@@ -1,0 +1,39 @@
+apiVersion: platform.psi/2026-03-01
+kind: component
+id: pipeline-lifecycle-board-table
+name: Pipeline Lifecycle Board Table
+spec:
+  type: Table
+  pageRef: page:pipeline
+  layout:
+    desktop: { x: 0, y: 6, width: 40, height: 52 }
+    mobile: { x: 0, y: 12, width: 4, height: 42 }
+  properties:
+    title: Lifecycle board
+    dataQueryRef: query:list-lifecycle-board-rows
+    rowKeyField: id
+    rowsPerPage: 20
+    displaySearchBox: true
+    showFilterButton: true
+    showDownloadButton: true
+    allowSelection: true
+    selectionMode: single
+    showDetailPanel: true
+    detailMode: drawer
+    columnData:
+      - { id: lifecycle_stage, name: Stage, key: lifecycle_stage }
+      - { id: company_name, name: Account, key: company_name }
+      - { id: owner_label, name: Owner, key: owner_label }
+      - { id: team_name, name: Team, key: team_name }
+      - { id: routing_status, name: Routing, key: routing_status }
+      - { id: sourcing_status, name: Sourcing, key: sourcing_status }
+      - { id: enrichment_status, name: Enrichment, key: enrichment_status }
+      - { id: score_label, name: Score, key: score_label }
+      - { id: review_status, name: Review, key: review_status }
+      - { id: next_action, name: Next Action, key: next_action }
+  styles:
+    borderRadius: 12
+    contentWrap: true
+    columnHeaderWrap: wrap
+    maxRowHeight: custom
+    maxRowHeightValue: 96

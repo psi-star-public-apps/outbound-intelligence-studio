@@ -1,0 +1,116 @@
+apiVersion: platform.psi/2026-03-01
+kind: query
+id: getstudiosetupsummary
+name: Get Studio Setup Summary
+spec:
+  kind: workspace_db
+  providerSource:
+    sourceKind: workspace_db
+    providerKey: workspace-db
+    providerCatalogRevisionRef: provider_catalog_revision:target:20260531
+    providerDefinitionRef: provider_definition:workspace-db:20260531
+    providerCatalogOperationRef: provider_operation:workspace-db:query-execute:provider_definition_revision:workspace-db:20260531
+    parameterSchemaRef: parameter_schema:workspace-db:query_execute
+    resultPolicyRef: result_policy:workspace-db:query_execute
+    requestPolicyRef: provider_transport_policy:workspace-db:query-execute
+  operation: sql_execution
+  options:
+    operation: sql_execution
+    sql_execution:
+      sqlQuery: |
+        with selected_campaign as (
+          select coalesce(
+            (select case when state_json ->> 'campaignId' ~* '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$' then (state_json ->> 'campaignId')::uuid end from lead_enrichment.app_ui_state where app_handle = 'outbound-intelligence-studio' and actor_user_id = cast({{actor.id}} as text) and state_key = 'selected_campaign' order by updated_at desc limit 1),
+            (select case when state_json ->> 'campaignId' ~* '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$' then (state_json ->> 'campaignId')::uuid end from lead_enrichment.app_ui_state where app_handle = 'campaign-manager-v2' and actor_user_id = cast({{actor.id}} as text) and state_key = 'selected_campaign' order by updated_at desc limit 1),
+            (select case when state_json ->> 'campaignId' ~* '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$' then (state_json ->> 'campaignId')::uuid end from lead_enrichment.app_ui_state where app_handle = 'outbound-v2' and actor_user_id = cast({{actor.id}} as text) and state_key = 'selected_campaign' order by updated_at desc limit 1),
+            (select id from lead_enrichment.campaigns where is_active = true order by updated_at desc limit 1),
+            (select id from lead_enrichment.campaigns order by updated_at desc limit 1)
+          ) as campaign_id
+        ),
+        counts as (
+          select
+            (select count(*) from lead_enrichment.campaigns) as campaign_count,
+            (select count(*) from lead_enrichment.campaigns where nullif(product_summary, '') is not null and nullif(icp_summary, '') is not null and nullif(framework_key, '') is not null) as campaign_basics_count,
+            (select count(*) from lead_enrichment.campaigns c where exists (select 1 from lead_enrichment.campaign_message_settings cms where cms.campaign_id = c.id and cms.is_active = true)) as ready_campaign_count,
+            (select count(*) from lead_enrichment.campaigns c join selected_campaign sc on sc.campaign_id = c.id where nullif(c.product_summary, '') is not null and nullif(c.icp_summary, '') is not null and nullif(c.framework_key, '') is not null) as selected_campaign_basics_count,
+            (select count(*) from lead_enrichment.campaign_message_settings cms join selected_campaign sc on sc.campaign_id = cms.campaign_id where cms.is_active = true) as selected_message_settings_count,
+            (select count(*) from lead_ops.sales_teams where status = 'active') as active_team_count,
+            (select count(*) from lead_ops.salespeople where status = 'active') as active_salesperson_count,
+            (select count(*) from lead_ops.routing_rules where status = 'active') as active_routing_rule_count,
+            (select count(*) from lead_ops.routing_rules where status = 'active' and rule_scope = 'global') as active_global_rule_count,
+            (select count(*) from lead_ops.routing_rule_conditions where status = 'active') as condition_count,
+            (select count(*) from lead_ops.routing_rule_owner_pools where status = 'active') as owner_pool_count,
+            (select count(*) from lead_ops.saved_filter_views) as saved_view_count,
+            (select count(*) from lead_enrichment.intake_submissions) as intake_count,
+            (select count(*) from lead_enrichment.leads) as lead_count,
+            (select count(*) from lead_ops.assignment_decisions where assignment_status in ('assigned', 'fallback')) as assignment_count,
+            (select campaign_id from selected_campaign) as selected_campaign_id
+        ),
+        flags as (
+          select
+            *,
+            case when campaign_count > 0 then 1 else 0 end as has_campaigns,
+            case when selected_campaign_basics_count > 0 then 1 else 0 end as has_campaign_basics,
+            case when selected_message_settings_count > 0 then 1 else 0 end as has_message_settings,
+            case when active_team_count > 0 then 1 else 0 end as has_teams,
+            case when active_salesperson_count > 0 then 1 else 0 end as has_salespeople,
+            case when active_routing_rule_count > 0 then 1 else 0 end as has_rules,
+            case when owner_pool_count > 0 then 1 else 0 end as has_owner_pools,
+            case when condition_count > 0 or active_global_rule_count > 0 then 1 else 0 end as has_conditions,
+            case when selected_campaign_id is not null then 1 else 0 end as has_selected_campaign,
+            case when assignment_count > 0 then 1 else 0 end as has_assignments
+          from counts
+        ),
+        scored as (
+          select
+            *,
+            (has_campaigns + has_campaign_basics + has_message_settings + has_teams + has_salespeople + has_rules + has_owner_pools + has_conditions + has_selected_campaign + has_assignments) as completed_step_count,
+            10 as total_step_count
+          from flags
+        )
+        select
+          'setup-summary' as id,
+          campaign_count,
+          campaign_basics_count,
+          ready_campaign_count,
+          active_team_count,
+          active_salesperson_count,
+          active_routing_rule_count,
+          active_global_rule_count,
+          condition_count,
+          owner_pool_count,
+          saved_view_count,
+          intake_count,
+          lead_count,
+          assignment_count,
+          completed_step_count,
+          total_step_count,
+          completed_step_count::text || ' / ' || total_step_count::text as completed_step_label,
+          (total_step_count - completed_step_count) as blocking_gap_count,
+          case
+            when completed_step_count >= total_step_count then 'Ready'
+            when completed_step_count >= 7 then 'Nearly ready'
+            when completed_step_count >= 4 then 'Needs routing setup'
+            else 'Needs basics'
+          end as setup_readiness_label,
+          case
+            when has_campaigns = 0 then 'Create first campaign'
+            when has_campaign_basics = 0 then 'Complete campaign basics'
+            when has_message_settings = 0 then 'Add message settings'
+            when has_teams = 0 then 'Create sales team'
+            when has_salespeople = 0 then 'Add salespeople'
+            when has_rules = 0 then 'Create routing rule'
+            when has_owner_pools = 0 then 'Add owner pools'
+            when has_conditions = 0 then 'Add rule conditions'
+            when has_selected_campaign = 0 then 'Select active campaign'
+            when has_assignments = 0 then 'Run routing preview and apply'
+            else 'Open Command Center'
+          end as next_action_label
+        from scored;
+  parameterSchema:
+    type: object
+    properties: {}
+  resultSchema:
+    type: array
+  policyRefs:
+    - policy:workspace-reader

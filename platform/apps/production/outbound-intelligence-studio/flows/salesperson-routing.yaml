@@ -1,0 +1,89 @@
+apiVersion: platform.psi/2026-03-01
+kind: flow
+id: salesperson-routing
+name: Salesperson Routing
+spec:
+  surface: platform_runtime
+  platformFlowKey: outbound-intelligence-studio-salesperson-routing
+  description: Apply deterministic salesperson routing decisions for unassigned leads using manual overrides, account ownership, active routing rules, owner pools, capacity gates, round-robin cursors, and fallback queues.
+  instructionText: Preview unassigned selected-campaign leads, then apply salesperson routing assignments from configured `lead_ops` rules and owner pools.
+  executionMode: auto_apply
+  approvalMode: auto
+  planningMode: template_only
+  defaultContextMode: read_only
+  decisionPolicy: runner_can_decide
+  status: active
+  runtimePolicyJson:
+    provider: openai
+    model: gpt-5.4-mini-low
+    credentialSource: auto
+    temperature: 0.0
+    maxTokens: 800
+  actionTemplateJson:
+    actions:
+      - id: action:preview-salesperson-routing
+        type: query_data
+        contextMode: read_only
+        queryRef: query:list-salesperson-routing-preview
+        stepId: query-preview-salesperson-routing
+        stepIndex: 0
+        parameters:
+          batchSize: "50"
+      - id: action:apply-salesperson-routing
+        type: write_data
+        contextMode: constrained_write
+        allowWrite: true
+        queryRef: query:apply-salesperson-routing-batch
+        stepId: query-apply-salesperson-routing
+        stepIndex: 1
+        parameters:
+          batchSize: "50"
+  flowDefinitionJson:
+    version: 1
+    blocks:
+      - id: trigger-manual
+        kind: trigger
+        title: Manual Trigger
+        triggerType: manual
+        active: true
+      - id: trigger-app-event
+        kind: trigger
+        title: Confirm Salesperson Routing Trigger
+        triggerType: app_event
+        active: true
+        resourceFamily: component
+        resourceRef: component:routing-run-confirm-button
+        eventId: onClick
+      - id: query-preview-salesperson-routing
+        kind: query
+        title: Preview Salesperson Routing
+        queryRef: query:list-salesperson-routing-preview
+        queryId: list-salesperson-routing-preview
+        assetNameSnapshot: List Salesperson Routing Preview
+        kindSnapshot: workspace_db
+        resultAlias: salesperson_routing_preview
+      - id: query-apply-salesperson-routing
+        kind: query
+        title: Apply Salesperson Routing
+        queryRef: query:apply-salesperson-routing-batch
+        queryId: apply-salesperson-routing-batch
+        assetNameSnapshot: Apply Salesperson Routing Batch
+        kindSnapshot: workspace_db
+        resultAlias: salesperson_routing_apply
+        parameterBindings:
+          batchSize:
+            source: literal
+            value: "50"
+    edges:
+      - id: edge-manual-to-preview
+        sourceBlockId: trigger-manual
+        targetBlockId: query-preview-salesperson-routing
+        output: next
+      - id: edge-app-event-to-preview
+        sourceBlockId: trigger-app-event
+        targetBlockId: query-preview-salesperson-routing
+        output: next
+      - id: edge-preview-to-apply
+        sourceBlockId: query-preview-salesperson-routing
+        targetBlockId: query-apply-salesperson-routing
+        output: next
